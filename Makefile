@@ -10,7 +10,7 @@ export BUILD_DIR := $(CURDIR)/build
 .PHONY: test_fast_tables test_fast_tables_methods test_hamilton
 .PHONY: generate_fast_tables hamilton_metrics haverkort_metrics
 .PHONY: bounding_box_stats range_query_clustering mismatch_example
-.PHONY: build_dir info debug
+.PHONY: build_dir info debug snippets plots venv
 
 # Default target
 all: build_dir
@@ -96,6 +96,18 @@ mismatch_example: build_dir
 # Show compiler info
 info:
 	$(MAKE) -C src info
+
+# Create Python virtual environment
+venv: build_dir
+	$(MAKE) -C src venv
+
+# Paper snippet generation
+snippets: all
+	$(MAKE) -C src snippets
+
+# Generate plots from discontinuities data
+plots: all
+	$(MAKE) -C src plots
 
 # Clean all build artifacts
 clean:

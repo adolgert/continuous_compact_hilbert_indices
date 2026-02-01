@@ -26,3 +26,24 @@ make clean        # Remove all build artifacts
 ```
 
 All build outputs are placed in the `build/` directory.
+
+## Generating Paper Content
+
+Generate LaTeX table snippets and figures for the paper:
+
+```bash
+make snippets     # Generate all LaTeX table snippets in paper/snippets/
+make plots        # Generate all PDF/PNG plots in paper/figures/
+```
+
+The snippet generation pipeline:
+1. Builds all C programs and generates HDF5 tables in `build/`
+2. Creates a Python virtual environment in `build/.venv/` using `uv`
+3. Runs C metrics programs to generate CSV data in `build/`
+4. Copies Python formatting scripts to `build/` and runs them
+5. Outputs LaTeX snippets to `paper/snippets/`:
+   - `mismatch_table.tex` - Mismatch walk table for 3D Hilbert curves
+   - `table4_bbox_stats.tex` - Bounding box statistics
+   - `table5_range_query.tex` - Range query clustering statistics
+
+The plot generation creates visualizations of Hamilton CHI discontinuities and saves them to `paper/figures/`.
