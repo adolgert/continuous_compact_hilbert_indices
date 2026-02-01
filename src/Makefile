@@ -7,6 +7,9 @@ CFLAGS += -fstrict-aliasing -Wstrict-aliasing=2
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra
 LDFLAGS = -shared
 
+# Default build directory when invoked directly
+BUILD_DIR ?= ../build
+
 # Platform-specific shared library extension
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
@@ -26,7 +29,7 @@ TARGET = $(BUILD_DIR)/libanisotropic_hilbert$(LIBEXT)
 SRC = anisotropic_hilbert.c
 OBJ = $(BUILD_DIR)/anisotropic_hilbert.o
 
-.PHONY: all clean test test_affine test_affine_verbose test_affine_lean test_compare test_gray test_general test_general_verbose generate_fast_tables test_fast_tables test_fast_tables_methods test_hamilton test_closed_form test_closed_form_verbose hamilton_metrics haverkort_metrics bounding_box_stats range_query_clustering mismatch_example snippets venv copy-python-scripts hamilton-csv bbox-csv range-query-csv plots
+.PHONY: all clean debug test quicktest snippets venv plots info
 
 all: $(TARGET) \
 	$(BUILD_DIR)/test_hilbert_affine \
@@ -53,16 +56,37 @@ debug: CFLAGS = -g -O0 -fPIC -Wall -Wextra -std=c11 -fsanitize=address,undefined
 debug: LDFLAGS += -fsanitize=address,undefined
 debug: $(TARGET)
 
-# Run Python tests
-test: $(TARGET)
-	cd ../../src && python3 -m unittest -v test_anisotropic_hilbert
+TEST_STAMP = $(BUILD_DIR)/.tests_passed
+
+# Run C/C++ tests and write a stamp file on success
+test: $(TEST_STAMP)
+
+$(TEST_STAMP): $(BUILD_DIR)/test_hilbert_affine \
+	$(BUILD_DIR)/test_hilbert_general \
+	$(BUILD_DIR)/generate_gray_test \
+	$(BUILD_DIR)/test_closed_form_brgc \
+	$(BUILD_DIR)/test_fast_tables_verify \
+	$(BUILD_DIR)/test_fast_tables_methods_exec \
+	$(BUILD_DIR)/test_hamilton \
+	$(BUILD_DIR)/hilbert_tables.h5
+	@set -e; \
+	$(BUILD_DIR)/test_hilbert_affine; \
+	cd $(BUILD_DIR) && ./test_hilbert_general; \
+	$(BUILD_DIR)/generate_gray_test; \
+	$(BUILD_DIR)/test_closed_form_brgc; \
+	$(BUILD_DIR)/generate_fast_tables --output $(BUILD_DIR)/test_fast.h5; \
+	$(BUILD_DIR)/test_fast_tables_verify $(BUILD_DIR)/test_fast.h5 brgc 0; \
+	$(BUILD_DIR)/test_fast_tables_methods_exec $(BUILD_DIR)/test_fast.h5; \
+	rm -f $(BUILD_DIR)/test_fast.h5; \
+	$(BUILD_DIR)/test_hamilton; \
+	touch $@
 
 # Quick sanity test
-quicktest: $(TARGET)
-	cd ../../src && python3 -c "from anisotropic_hilbert_c import encode, decode; print('C library loaded'); p = decode(0, (2,2)); print(f'decode(0, (2,2)) = {p}')"
+quicktest: $(BUILD_DIR)/test_hilbert_affine
+	$(BUILD_DIR)/test_hilbert_affine
 
 clean:
-	rm -f $(BUILD_DIR)/*
+	rm -rf $(BUILD_DIR)
 
 # Build and run the hilbert_affine C++ test harness.
 # Compile C file separately to preserve C linkage, then link with C++.
@@ -275,12 +299,14 @@ test_compare_verbose: $(BUILD_DIR)/test_hilbert_affine_lean
 
 # Paths (absolute paths to avoid confusion)
 SNIPPETS_DIR = $(CURDIR)/../paper/snippets
+PAPER_FIGURES_DIR = $(CURDIR)/../paper/figures
 VENV = $(BUILD_DIR)/.venv
 PYTHON = $(VENV)/bin/python3
 UV = uv
 
 # Python scripts
 PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py
+PYTHON_BUILD_SCRIPTS = $(addprefix $(BUILD_DIR)/,$(PYTHON_SCRIPTS))
 
 # CSV output files
 HAMILTON_CSV = $(BUILD_DIR)/hamilton_discontinuities.csv
@@ -293,6 +319,7 @@ MISMATCH_SNIPPET = $(SNIPPETS_DIR)/mismatch_table.tex
 BBOX_SNIPPET = $(SNIPPETS_DIR)/table4_bbox_stats.tex
 RANGE_QUERY_SNIPPET = $(SNIPPETS_DIR)/table5_range_query.tex
 HAVERKORT_SNIPPET = $(SNIPPETS_DIR)/haverkort.tex
+PLOTS_STAMP = $(PAPER_FIGURES_DIR)/.plots_done
 
 .PHONY: snippets venv copy-python-scripts hamilton-csv bbox-csv range-query-csv haverkort-csv
 
@@ -308,23 +335,11 @@ $(VENV)/bin/python3: ../requirements.txt
 venv: $(VENV)/bin/python3
 
 # Copy Python scripts to build directory (from local src/)
-$(BUILD_DIR)/bounding_box_stats_format.py: bounding_box_stats_format.py
+$(BUILD_DIR)/%.py: %.py
 	@mkdir -p $(BUILD_DIR)
 	cp $< $@
 
-$(BUILD_DIR)/range_query_format.py: range_query_format.py
-	@mkdir -p $(BUILD_DIR)
-	cp $< $@
-
-$(BUILD_DIR)/discontinuities.py: discontinuities.py
-	@mkdir -p $(BUILD_DIR)
-	cp $< $@
-
-$(BUILD_DIR)/haverkort_format.py: haverkort_format.py
-	@mkdir -p $(BUILD_DIR)
-	cp $< $@
-
-copy-python-scripts: $(addprefix $(BUILD_DIR)/,$(PYTHON_SCRIPTS))
+copy-python-scripts: $(PYTHON_BUILD_SCRIPTS)
 
 # Generate CSV files from C programs
 $(HAMILTON_CSV): $(BUILD_DIR)/hamilton_metrics
@@ -356,35 +371,37 @@ $(HAVERKORT_CSV): $(BUILD_DIR)/haverkort_metrics $(BUILD_DIR)/hilbert_tables.h5
 haverkort-csv: $(HAVERKORT_CSV)
 
 # Generate LaTeX snippets from CSV files
-$(MISMATCH_SNIPPET): $(BUILD_DIR)/mismatch_example $(BUILD_DIR)/hilbert_tables.h5
+$(MISMATCH_SNIPPET): $(BUILD_DIR)/mismatch_example $(BUILD_DIR)/hilbert_tables.h5 $(TEST_STAMP)
 	@echo "Generating mismatch table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && ./mismatch_example > $@
 
-$(BBOX_SNIPPET): $(BBOX_CSV) $(BUILD_DIR)/bounding_box_stats_format.py $(VENV)/bin/python3
+$(BBOX_SNIPPET): $(BBOX_CSV) $(BUILD_DIR)/bounding_box_stats_format.py $(VENV)/bin/python3 $(TEST_STAMP)
 	@echo "Generating bounding box stats table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) bounding_box_stats_format.py bounding_box_stats_results.csv > $@
 
-$(RANGE_QUERY_SNIPPET): $(RANGE_QUERY_CSV) $(BUILD_DIR)/range_query_format.py $(VENV)/bin/python3
+$(RANGE_QUERY_SNIPPET): $(RANGE_QUERY_CSV) $(BUILD_DIR)/range_query_format.py $(VENV)/bin/python3 $(TEST_STAMP)
 	@echo "Generating range query clustering table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) range_query_format.py range_query_clustering_results.csv > $@
 
-$(HAVERKORT_SNIPPET): $(HAVERKORT_CSV) $(BUILD_DIR)/haverkort_format.py $(VENV)/bin/python3
+$(HAVERKORT_SNIPPET): $(HAVERKORT_CSV) $(BUILD_DIR)/haverkort_format.py $(VENV)/bin/python3 $(TEST_STAMP)
 	@echo "Generating Haverkort metrics table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) haverkort_format.py haverkort_metrics_results.csv > $@
 
 # Generate all snippets
-snippets: $(MISMATCH_SNIPPET) $(BBOX_SNIPPET) $(RANGE_QUERY_SNIPPET) $(HAVERKORT_SNIPPET)
+snippets: $(TEST_STAMP) $(MISMATCH_SNIPPET) $(BBOX_SNIPPET) $(RANGE_QUERY_SNIPPET) $(HAVERKORT_SNIPPET)
 	@echo "All paper snippets generated successfully!"
 
 # Generate plots from Hamilton discontinuities
-plots: $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(VENV)/bin/python3
+$(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(VENV)/bin/python3 $(TEST_STAMP)
 	@echo "Generating discontinuity plots..."
 	cd $(BUILD_DIR) && $(PYTHON) discontinuities.py --all-plots
 	@echo "Moving plots to paper/figures..."
-	@mkdir -p ../paper/figures
-	mv $(BUILD_DIR)/*.pdf $(BUILD_DIR)/*.png ../paper/figures/ 2>/dev/null || true
+	@mkdir -p $(PAPER_FIGURES_DIR)
+	mv $(BUILD_DIR)/*.pdf $(BUILD_DIR)/*.png $(PAPER_FIGURES_DIR)/ 2>/dev/null || true
+	@touch $@
 
+plots: $(PLOTS_STAMP)
