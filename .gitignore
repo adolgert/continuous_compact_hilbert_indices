@@ -1,0 +1,29 @@
+
+# latex
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.gz
+*.synctex(busy)
+article/article.pdf
+
+# compilation
+*.out
+*.o
+*.so
+
+
+# Python
+__pycache__/
+
+# Ignore contents of these main directories.
+build/
+./paper/snippets/
+
+# References to ignore
+papers/

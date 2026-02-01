@@ -1,0 +1,256 @@
+# Makefile for anisotropic_hilbert C library
+
+CC = gcc
+CXX = g++
+CFLAGS = -O3 -march=native -fPIC -Wall -Wextra -std=c11
+CFLAGS += -fstrict-aliasing -Wstrict-aliasing=2
+CXXFLAGS = -std=c++17 -O2 -Wall -Wextra
+LDFLAGS = -shared
+
+# Platform-specific shared library extension
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    LIBEXT = .dylib
+    LDFLAGS += -dynamiclib
+else
+    LIBEXT = .so
+endif
+
+# Lean toolchain paths (for Lean-enabled builds)
+LEAN_HOME ?= $(HOME)/.elan/toolchains/leanprover--lean4---v4.26.0
+LEAN_DIR = ../lean
+LEAN_LIB = $(LEAN_HOME)/lib/lean
+PROJECT_LIB = $(LEAN_DIR)/.lake/build/lib/lean
+
+TARGET = $(BUILD_DIR)/libanisotropic_hilbert$(LIBEXT)
+SRC = anisotropic_hilbert.c
+OBJ = $(BUILD_DIR)/anisotropic_hilbert.o
+
+.PHONY: all clean test test_affine test_affine_verbose test_affine_lean test_compare test_gray test_general test_general_verbose generate_fast_tables test_fast_tables test_fast_tables_methods test_hamilton test_closed_form test_closed_form_verbose hamilton_metrics haverkort_metrics bounding_box_stats range_query_clustering mismatch_example
+
+all: $(TARGET)
+
+$(TARGET): $(SRC)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+# Debug build
+debug: CFLAGS = -g -O0 -fPIC -Wall -Wextra -std=c11 -fsanitize=address,undefined
+debug: LDFLAGS += -fsanitize=address,undefined
+debug: $(TARGET)
+
+# Run Python tests
+test: $(TARGET)
+	cd ../../src && python3 -m unittest -v test_anisotropic_hilbert
+
+# Quick sanity test
+quicktest: $(TARGET)
+	cd ../../src && python3 -c "from anisotropic_hilbert_c import encode, decode; print('C library loaded'); p = decode(0, (2,2)); print(f'decode(0, (2,2)) = {p}')"
+
+clean:
+	rm -f $(BUILD_DIR)/*
+
+# Build and run the hilbert_affine C++ test harness.
+# Compile C file separately to preserve C linkage, then link with C++.
+$(BUILD_DIR)/hilbert_affine.o: hilbert_affine.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(BUILD_DIR)/test_hilbert_affine: test_hilbert_affine.cpp $(BUILD_DIR)/hilbert_affine.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+test_affine: $(BUILD_DIR)/test_hilbert_affine
+	$(BUILD_DIR)/test_hilbert_affine
+
+test_affine_verbose: $(BUILD_DIR)/test_hilbert_affine
+	$(BUILD_DIR)/test_hilbert_affine -v
+
+# Build and run the hilbert_general test harness.
+# This tests the table-based implementation using HDF5 tables.
+$(BUILD_DIR)/setup_hilbert.o: setup_hilbert.c setup_hilbert.h tables_hdf5.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -c -o $@ $<
+
+$(BUILD_DIR)/test_hilbert_general: test_hilbert_general.c hilbert_general.c setup_hilbert.h $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ test_hilbert_general.c $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS)
+
+# Generate HDF5 tables file (default settings)
+$(BUILD_DIR)/hilbert_tables.h5: $(BUILD_DIR)/generate_fast_tables
+	$(BUILD_DIR)/generate_fast_tables --output $(BUILD_DIR)/hilbert_tables.h5 --seed 12345
+
+test_general: $(BUILD_DIR)/test_hilbert_general $(BUILD_DIR)/hilbert_tables.h5
+	cd $(BUILD_DIR) && ./test_hilbert_general
+
+test_general_verbose: $(BUILD_DIR)/test_hilbert_general $(BUILD_DIR)/hilbert_tables.h5
+	cd $(BUILD_DIR) && ./test_hilbert_general -v
+
+# Build the mismatch walk example for LaTeX table generation
+$(BUILD_DIR)/mismatch_example: mismatch_example.cpp $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(HDF5_CFLAGS) -o $@ mismatch_example.cpp $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS)
+
+mismatch_example: $(BUILD_DIR)/mismatch_example
+
+# Build and run the Gray code generator tests
+$(BUILD_DIR)/generate_gray.o: generate_gray.cpp generate_gray.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c -o $@ generate_gray.cpp
+
+$(BUILD_DIR)/generate_gray_test: generate_gray_test.cpp $(BUILD_DIR)/generate_gray.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+test_gray: $(BUILD_DIR)/generate_gray_test
+	$(BUILD_DIR)/generate_gray_test
+
+test_gray_verbose: $(BUILD_DIR)/generate_gray_test
+	$(BUILD_DIR)/generate_gray_test -v
+
+# ---------------------------------------------------------------------------
+# HDF5 table storage
+# ---------------------------------------------------------------------------
+
+# HDF5 flags - try pkg-config first, fall back to common paths
+HDF5_CFLAGS := $(shell pkg-config --cflags hdf5 2>/dev/null || echo "-I/usr/include/hdf5/serial")
+HDF5_LIBS := $(shell pkg-config --libs hdf5 2>/dev/null || echo "-lhdf5")
+
+$(BUILD_DIR)/tables_hdf5.o: tables_hdf5.c tables_hdf5.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -c -o $@ $<
+
+# Closed-form BRGC module
+$(BUILD_DIR)/closed_form_brgc.o: closed_form_brgc.cpp closed_form_brgc.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c -o $@ closed_form_brgc.cpp
+
+# Fast table generator (GF(2)^k DP algorithm, HDF5 output)
+$(BUILD_DIR)/generate_fast_tables: generate_fast_tables.cpp $(BUILD_DIR)/generate_gray.o $(BUILD_DIR)/tables_hdf5.o $(BUILD_DIR)/closed_form_brgc.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(HDF5_CFLAGS) -o $@ $^ $(HDF5_LIBS)
+
+generate_fast_tables: $(BUILD_DIR)/generate_fast_tables
+
+# Test closed-form BRGC functions
+$(BUILD_DIR)/test_closed_form_brgc: test_closed_form_brgc.cpp $(BUILD_DIR)/closed_form_brgc.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+test_closed_form: $(BUILD_DIR)/test_closed_form_brgc
+	$(BUILD_DIR)/test_closed_form_brgc
+
+test_closed_form_verbose: $(BUILD_DIR)/test_closed_form_brgc
+	$(BUILD_DIR)/test_closed_form_brgc -v
+
+# Test target for generate_fast_tables
+test_fast_tables: $(BUILD_DIR)/generate_fast_tables $(BUILD_DIR)/test_fast_tables_verify
+	$(BUILD_DIR)/generate_fast_tables --output $(BUILD_DIR)/test_fast.h5
+	$(BUILD_DIR)/test_fast_tables_verify $(BUILD_DIR)/test_fast.h5 brgc 0
+	rm -f $(BUILD_DIR)/test_fast.h5
+	@echo "All generate_fast_tables tests passed."
+
+$(BUILD_DIR)/test_fast_tables_verify: test_fast_tables_verify.c $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ $^ $(HDF5_LIBS)
+
+# Integration test: validate method attributes and exact values
+test_fast_tables_methods: $(BUILD_DIR)/generate_fast_tables $(BUILD_DIR)/test_fast_tables_methods_exec
+	$(BUILD_DIR)/generate_fast_tables --output $(BUILD_DIR)/test_fast.h5
+	$(BUILD_DIR)/test_fast_tables_methods_exec $(BUILD_DIR)/test_fast.h5
+	rm -f $(BUILD_DIR)/test_fast.h5
+	@echo "All generate_fast_tables method/value checks passed."
+
+$(BUILD_DIR)/test_fast_tables_methods_exec: test_fast_tables_methods.cpp $(BUILD_DIR)/tables_hdf5.o $(BUILD_DIR)/closed_form_brgc.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(HDF5_CFLAGS) -o $@ $^ $(HDF5_LIBS)
+
+# ---------------------------------------------------------------------------
+# Hamilton's Compact Hilbert Index (with bug) - for metrics comparison
+# ---------------------------------------------------------------------------
+
+$(BUILD_DIR)/hamilton.o: hamilton.c hamilton.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(BUILD_DIR)/test_hamilton: test_hamilton.cpp hamilton.c hamilton.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -o $@ test_hamilton.cpp
+
+test_hamilton: $(BUILD_DIR)/test_hamilton
+
+$(BUILD_DIR)/hamilton_metrics: hamilton_metrics.c hamilton.c hamilton.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -o $@ hamilton_metrics.c -lm
+
+hamilton_metrics: $(BUILD_DIR)/hamilton_metrics
+
+$(BUILD_DIR)/hilbert_general.o: hilbert_general.c setup_hilbert.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -c -o $@ $<
+
+$(BUILD_DIR)/haverkort_metrics: haverkort_metrics.c haverkort_metrics.h $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ haverkort_metrics.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
+
+haverkort_metrics: $(BUILD_DIR)/haverkort_metrics
+
+$(BUILD_DIR)/bounding_box_stats: bounding_box_stats.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ bounding_box_stats.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
+
+bounding_box_stats: $(BUILD_DIR)/bounding_box_stats
+
+$(BUILD_DIR)/range_query_clustering: range_query_clustering.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ range_query_clustering.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
+
+range_query_clustering: $(BUILD_DIR)/range_query_clustering
+
+# Show compiler info
+info:
+	@echo "CC: $(CC)"
+	@echo "CXX: $(CXX)"
+	@echo "CFLAGS: $(CFLAGS)"
+	@echo "CXXFLAGS: $(CXXFLAGS)"
+	@echo "Target: $(TARGET)"
+	@$(CC) --version | head -1
+
+# ---------------------------------------------------------------------------
+# Lean-enabled builds
+# ---------------------------------------------------------------------------
+
+# Find AnisoHilbert dylibs (macOS) or .so files (Linux)
+ifeq ($(UNAME_S),Darwin)
+    ANISO_DYLIBS = $(wildcard $(PROJECT_LIB)/AnisoHilbert*.dylib)
+    RPATH_FLAGS = -Wl,-rpath,$(LEAN_LIB) -Wl,-rpath,$(PROJECT_LIB)
+else
+    ANISO_DYLIBS = $(wildcard $(PROJECT_LIB)/AnisoHilbert*.so)
+    RPATH_FLAGS = -Wl,-rpath,$(LEAN_LIB) -Wl,-rpath,$(PROJECT_LIB)
+endif
+
+# Compile FFI wrapper
+$(BUILD_DIR)/hilbert_ffi.o: $(LEAN_DIR)/ffi/hilbert_ffi.c
+	@mkdir -p $(dir $@)
+	$(CC) -c -I$(LEAN_HOME)/include -I$(LEAN_DIR)/ffi -fPIC -O2 -o $@ $<
+
+# Build test harness with Lean support
+$(BUILD_DIR)/test_hilbert_affine_lean: test_hilbert_affine.cpp $(BUILD_DIR)/hilbert_affine.o $(BUILD_DIR)/hilbert_ffi.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -DWITH_LEAN -I$(LEAN_DIR)/ffi \
+	    -o $@ $^ \
+	    -L$(LEAN_LIB) -L$(PROJECT_LIB) \
+	    -lleanshared $(ANISO_DYLIBS) \
+	    $(RPATH_FLAGS)
+
+# Run Lean implementation tests
+test_affine_lean: $(BUILD_DIR)/test_hilbert_affine_lean
+	$(BUILD_DIR)/test_hilbert_affine_lean --lean
+
+# Run comparison between C and Lean implementations
+test_compare: $(BUILD_DIR)/test_hilbert_affine_lean
+	$(BUILD_DIR)/test_hilbert_affine_lean --compare
+
+# Verbose comparison
+test_compare_verbose: $(BUILD_DIR)/test_hilbert_affine_lean
+	$(BUILD_DIR)/test_hilbert_affine_lean -v --compare
