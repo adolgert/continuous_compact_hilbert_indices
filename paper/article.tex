@@ -1150,6 +1150,14 @@ away from the origin. Once the final
 valid state is found, walk backwards to reconstruct allowed sequences
 of cyclic affine transitions.
 
+\begin{figure}[h]
+\centering\includegraphics[width=0.5\textwidth]{path_counts.pdf}
+\caption{This plot shows the number of distinct paths $\mu_w$ through each of
+72~Gray codes, as determined by allowed mismatch states.
+They count rises quickly enough that this is the natural log
+of the natural log of the count.\label{fig:gray-path-count}}
+\end{figure}
+
 If the goal is to generate every Hilbert curve for a given
 Gray code and set of unequal axes, it would be necessary to run the
 dynamic program not only for the two-level construction of equal axes
@@ -1531,6 +1539,15 @@ compute the ratio of a geometric distance
 to distance along the Hilbert index. This will have a natural maximum.
 The metric comes from Gotsman and Lindenbaum~\cite{gotsman1996metric}
 and was applied to Hilbert curves~\cite{haverkort2010locality}.
+
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.9\textwidth]{haverkort_distribution.pdf}
+\caption{Given the same domain with extent 256x128x128x128, this shows the Haverkort's
+Chebyshev Locality metric for ten different paths through each of 14 different Gray codes.
+Most fall in line, but there are outliers.\label{fig:haverkort-chebyshev}}
+\end{figure}
+
 
 % Produced by bounding_box_stats.c and bounding_box_stats_format.py
 \begin{table}[htpb]

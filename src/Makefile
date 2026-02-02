@@ -29,7 +29,7 @@ TARGET = $(BUILD_DIR)/libanisotropic_hilbert$(LIBEXT)
 SRC = anisotropic_hilbert.c
 OBJ = $(BUILD_DIR)/anisotropic_hilbert.o
 
-.PHONY: all clean debug test quicktest snippets venv plots info
+.PHONY: all clean debug test quicktest snippets venv plots info haverkort_distribution count_hilbert_paths count-paths-csv
 
 all: $(TARGET) \
 	$(BUILD_DIR)/test_hilbert_affine \
@@ -42,9 +42,11 @@ all: $(TARGET) \
 	$(BUILD_DIR)/generate_fast_tables \
 	$(BUILD_DIR)/hamilton_metrics \
 	$(BUILD_DIR)/haverkort_metrics \
+	$(BUILD_DIR)/haverkort_distribution \
 	$(BUILD_DIR)/bounding_box_stats \
 	$(BUILD_DIR)/range_query_clustering \
 	$(BUILD_DIR)/mismatch_example \
+	$(BUILD_DIR)/count_hilbert_paths \
 	$(BUILD_DIR)/hilbert_tables.h5
 
 $(TARGET): $(SRC)
@@ -233,6 +235,18 @@ $(BUILD_DIR)/haverkort_metrics: haverkort_metrics.c haverkort_metrics.h $(BUILD_
 
 haverkort_metrics: $(BUILD_DIR)/haverkort_metrics
 
+$(BUILD_DIR)/haverkort_distribution: haverkort_distribution.c $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ haverkort_distribution.c $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
+
+haverkort_distribution: $(BUILD_DIR)/haverkort_distribution
+
+$(BUILD_DIR)/locality_distribution.csv: $(BUILD_DIR)/haverkort_distribution $(BUILD_DIR)/hilbert_tables.h5
+	@echo "Generating locality distribution CSV..."
+	cd $(BUILD_DIR) && ./haverkort_distribution --output locality_distribution.csv --hdf5 hilbert_tables.h5
+
+locality-distribution-csv: $(BUILD_DIR)/locality_distribution.csv
+
 $(BUILD_DIR)/bounding_box_stats: bounding_box_stats.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ bounding_box_stats.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
@@ -244,6 +258,25 @@ $(BUILD_DIR)/range_query_clustering: range_query_clustering.c $(BUILD_DIR)/hamil
 	$(CC) $(CFLAGS) $(HDF5_CFLAGS) -o $@ range_query_clustering.c $(BUILD_DIR)/hamilton.o $(BUILD_DIR)/hilbert_general.o $(BUILD_DIR)/setup_hilbert.o $(BUILD_DIR)/tables_hdf5.o $(HDF5_LIBS) -lm
 
 range_query_clustering: $(BUILD_DIR)/range_query_clustering
+
+$(BUILD_DIR)/count_hilbert_paths: count_hilbert_paths.cpp $(BUILD_DIR)/tables_hdf5.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(HDF5_CFLAGS) -o $@ $^ $(HDF5_LIBS)
+
+count_hilbert_paths: $(BUILD_DIR)/count_hilbert_paths
+
+$(BUILD_DIR)/count_paths.csv: $(BUILD_DIR)/count_hilbert_paths $(BUILD_DIR)/hilbert_tables.h5
+	@echo "Generating path counts CSV..."
+	cd $(BUILD_DIR) && ./count_hilbert_paths --output count_paths.csv --hdf5 hilbert_tables.h5
+
+count-paths-csv: $(BUILD_DIR)/count_paths.csv
+
+# Generate haverkort distribution CSV (takes a long time to run)
+$(HAVERKORT_DIST_CSV): $(BUILD_DIR)/haverkort_distribution $(BUILD_DIR)/hilbert_tables.h5
+	@echo "Generating haverkort distribution CSV (this takes a long time)..."
+	cd $(BUILD_DIR) && ./haverkort_distribution --hdf5 hilbert_tables.h5 --samples 1000 > haverkort_distribution_larger.csv
+
+haverkort-distribution-csv: $(HAVERKORT_DIST_CSV)
 
 # Show compiler info
 info:
@@ -305,7 +338,7 @@ PYTHON = $(VENV)/bin/python3
 UV = uv
 
 # Python scripts
-PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py
+PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py count_hilbert_paths.py haverkort_distribution.py
 PYTHON_BUILD_SCRIPTS = $(addprefix $(BUILD_DIR)/,$(PYTHON_SCRIPTS))
 
 # CSV output files
@@ -313,6 +346,9 @@ HAMILTON_CSV = $(BUILD_DIR)/hamilton_discontinuities.csv
 BBOX_CSV = $(BUILD_DIR)/bounding_box_stats_results.csv
 RANGE_QUERY_CSV = $(BUILD_DIR)/range_query_clustering_results.csv
 HAVERKORT_CSV = $(BUILD_DIR)/haverkort_metrics_results.csv
+COUNT_PATHS_CSV = $(BUILD_DIR)/count_paths.csv
+HAVERKORT_DIST_CSV = $(BUILD_DIR)/haverkort_distribution_larger.csv
+HAVERKORT_DIST_PLOT = $(PAPER_FIGURES_DIR)/haverkort_distribution.pdf
 
 # LaTeX snippet files
 MISMATCH_SNIPPET = $(SNIPPETS_DIR)/mismatch_table.tex
@@ -320,6 +356,7 @@ BBOX_SNIPPET = $(SNIPPETS_DIR)/table4_bbox_stats.tex
 RANGE_QUERY_SNIPPET = $(SNIPPETS_DIR)/table5_range_query.tex
 HAVERKORT_SNIPPET = $(SNIPPETS_DIR)/haverkort.tex
 PLOTS_STAMP = $(PAPER_FIGURES_DIR)/.plots_done
+PATH_COUNTS_PLOT = $(PAPER_FIGURES_DIR)/path_counts.pdf
 
 .PHONY: snippets venv copy-python-scripts hamilton-csv bbox-csv range-query-csv haverkort-csv
 
@@ -404,4 +441,16 @@ $(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(VENV)/bin/pyth
 	mv $(BUILD_DIR)/*.pdf $(BUILD_DIR)/*.png $(PAPER_FIGURES_DIR)/ 2>/dev/null || true
 	@touch $@
 
-plots: $(PLOTS_STAMP)
+# Generate path counts plot
+$(PATH_COUNTS_PLOT): $(COUNT_PATHS_CSV) $(BUILD_DIR)/count_hilbert_paths.py $(VENV)/bin/python3
+	@echo "Generating path counts plot..."
+	@mkdir -p $(PAPER_FIGURES_DIR)
+	cd $(BUILD_DIR) && $(PYTHON) count_hilbert_paths.py --input count_paths.csv --output $(PAPER_FIGURES_DIR)/path_counts
+
+# Generate haverkort distribution plot
+$(HAVERKORT_DIST_PLOT): $(HAVERKORT_DIST_CSV) $(BUILD_DIR)/haverkort_distribution.py $(VENV)/bin/python3
+	@echo "Generating haverkort distribution plot..."
+	@mkdir -p $(PAPER_FIGURES_DIR)
+	cd $(BUILD_DIR) && $(PYTHON) haverkort_distribution.py --input haverkort_distribution_larger.csv --output $(PAPER_FIGURES_DIR)/haverkort_distribution
+
+plots: $(PLOTS_STAMP) $(PATH_COUNTS_PLOT) $(HAVERKORT_DIST_PLOT)
