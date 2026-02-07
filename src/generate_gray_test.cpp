@@ -345,6 +345,48 @@ int main(int argc, char* argv[]) {
         std::cout << "\n";
     }
 
+    // Extended dimension tests for recursive Random generation (k=9..20)
+    std::cout << "Extended Random tests (recursive decomposition):\n";
+    std::cout << "================================================\n\n";
+
+    for (int k = 9; k <= 20; k++) {
+        std::cout << "Dimension k=" << k << " (n=" << (1u << k) << " vertices):\n";
+        total_tests++;
+
+        auto start = std::chrono::steady_clock::now();
+        auto gray = generate_random(k, 12345);
+        auto end = std::chrono::steady_clock::now();
+        double elapsed_sec = std::chrono::duration<double>(end - start).count();
+
+        bool valid = verify_gray_code(gray, k);
+        bool cyclic = verify_cyclic(gray, k);
+        bool starts_at_zero = !gray.empty() && gray[0] == 0;
+        bool exit_axis_0 = !gray.empty() && (gray.front() ^ gray.back()) == 1;
+        bool pass = valid && cyclic && starts_at_zero && exit_axis_0;
+
+        if (pass) {
+            passed_tests++;
+            std::cout << "  Random k=" << k << "... PASS (ok) time="
+                      << std::fixed << std::setprecision(3) << elapsed_sec << "s\n";
+        } else {
+            std::cout << "  Random k=" << k << "... FAIL\n";
+            std::cout << "    valid=" << valid << " cyclic=" << cyclic
+                      << " starts_at_zero=" << starts_at_zero
+                      << " exit_axis_0=" << exit_axis_0
+                      << " size=" << gray.size() << "\n";
+        }
+
+        // Test that different seeds produce different codes
+        if (pass) {
+            auto gray2 = generate_random(k, 99999);
+            if (gray2 == gray && k > 1) {
+                std::cout << "  WARNING: different seeds produced identical codes for k=" << k << "\n";
+            }
+        }
+
+        std::cout << "\n";
+    }
+
     // Summary
     std::cout << "=========================\n";
     std::cout << "Results: " << passed_tests << "/" << total_tests << " tests passed\n";

@@ -148,6 +148,13 @@ test_gray: $(BUILD_DIR)/generate_gray_test
 test_gray_verbose: $(BUILD_DIR)/generate_gray_test
 	$(BUILD_DIR)/generate_gray_test -v
 
+# Benchmark Gray code generation algorithms
+$(BUILD_DIR)/benchmark_gray: benchmark_gray.cpp $(BUILD_DIR)/generate_gray.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -O3 -o $@ $^
+
+benchmark_gray: $(BUILD_DIR)/benchmark_gray
+
 # ---------------------------------------------------------------------------
 # HDF5 table storage
 # ---------------------------------------------------------------------------

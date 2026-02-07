@@ -1044,16 +1044,16 @@ algorithm that enables construction of Hilbert cuves with randomly-generated Gra
 \caption{Hub-State Mismatch Construction (All-Ones Path)}
 \label{alg:hub-state}
 \begin{algorithmic}[1]
-\Require Gray code vertices $h_w \in V_k$ for $w=0,\ldots,2^k-1$.
+\Require Gray code vertices $h_w \in V_n$ for $w=0,\ldots,2^n-1$.
 \Ensure Mismatch sequence $\chi_w$ and child geometry $(u_w,a_w)$.
 
-\State $N \gets 2^k$
+\State $N \gets 2^n$
 \State For $w=0,\ldots,N-2$, let $d_w$ be the unique axis with $h_{w+1}=h_w\vplus \mathbf{e}_{d_w}$.
 
 \State $\chi_0 \gets \mathbf{0}$ \Comment{Entry boundary condition}
 
-\Comment{\textbf{Phase 1: forward walk to hub at $w=k$}}
-\For{$w=0$ \textbf{to} $k-1$}
+\Comment{\textbf{Phase 1: forward walk to hub at $w=n$}}
+\For{$w=0$ \textbf{to} $n-1$}
     \If{$(\chi_w)_{d_w}=0$}
         \State $\chi_{w+1}\gets \chi_w\vplus \mathbf{e}_{d_w}$ \Comment{Turn on required axis}
     \Else
@@ -1061,12 +1061,12 @@ algorithm that enables construction of Hilbert cuves with randomly-generated Gra
         \State $\chi_{w+1}\gets \chi_w\vplus \mathbf{e}_b$ \Comment{Turn on any free axis}
     \EndIf
 \EndFor
-\Comment{$\chi_k=\mathbf{1}$ (hub) by monotone growth}
+\Comment{$\chi_n=\mathbf{1}$ (hub) by monotone growth}
 
-\Comment{\textbf{Phase 3: reverse walk to hub at $w=N-k$}}
+\Comment{\textbf{Phase 3: reverse walk to hub at $w=N-n$}}
 \State $\chi_{N-1}\gets \mathbf{e}_{d_{N-2}}$ \Comment{Exit boundary condition}
-\For{$w=N-2$ \textbf{downto} $N-k$}
-    \State $\rho \gets d_{w-1}$ if $w>N-k$, else $\rho \gets \varnothing$
+\For{$w=N-2$ \textbf{downto} $N-n$}
+    \State $\rho \gets d_{w-1}$ if $w>N-n$, else $\rho \gets \varnothing$
     \If{$\rho \neq \varnothing$ \textbf{and} $(\chi_{w+1})_{\rho}=0$}
         \State $\chi_w\gets \chi_{w+1}\vplus \mathbf{e}_{\rho}$
     \Else
@@ -1074,10 +1074,10 @@ algorithm that enables construction of Hilbert cuves with randomly-generated Gra
         \State $\chi_w\gets \chi_{w+1}\vplus \mathbf{e}_b$ \Comment{Increase weight toward hub}
     \EndIf
 \EndFor
-\Comment{$\chi_{N-k}=\mathbf{1}$ (hub) by monotone growth}
+\Comment{$\chi_{N-n}=\mathbf{1}$ (hub) by monotone growth}
 
 \Comment{\textbf{Phase 2: bridge between hubs}}
-\For{$w=k$ \textbf{to} $N-k-1$}
+\For{$w=n$ \textbf{to} $N-n-1$}
     \If{$(\chi_w)_{d_w}=0$}
         \State $\chi_{w+1}\gets \chi_w\vplus \mathbf{e}_{d_w}$
     \Else
@@ -1127,14 +1127,14 @@ Mismatch states ignore the current location in the unit cube and calculate
 instead the relationship between the parent and child. They reduce the two
 graph edges from entry to exit and exit to next entry, into a single step.
 
-At each step, the state space is of size $|V_k|=2^{k-1}$ because it is limited
+At each step, the state space is of size $|V_n|=2^{n-1}$ because it is limited
 to half of the unit cube by the constraint from $d_w$. If we store the axis
-that leads from one step to the next, then space complexity is $\mathcal{O}(2^{k-1} k)$.
-The number of ways to reach one state from the next is along each of $k$
-axes, so time complexity is $\mathcal{O}(2^{k-1}\cdot k\cdot 2^k)$ or $\mathcal{O}(2^{2k-1}k)$.
+that leads from one step to the next, then space complexity is $\mathcal{O}(2^{n-1} n)$.
+The number of ways to reach one state from the next is along each of $n$
+axes, so time complexity is $\mathcal{O}(2^{n-1}\cdot n\cdot 2^n)$ or $\mathcal{O}(2^{2n-1}n)$.
 
 This is a significant improvement on graph search because the binary Gray
-code makes traversal of $P_k(2)$ inherently sequential. Once we express
+code makes traversal of $P_n(2)$ inherently sequential. Once we express
 the problem in layers, there is no extra bookkeeping to track which vertices
 were visited, and each layer depends only on the previous layer.
 
@@ -1162,7 +1162,8 @@ If the goal is to generate every Hilbert curve for a given
 Gray code and set of unequal axes, it would be necessary to run the
 dynamic program not only for the two-level construction of equal axes
 but also for unequal axes, in order to explore solutions that
-include mismatch traversal in the space $V_K\setminus V_k$.
+include mismatch traversal in the space $V_K\setminus V_k$ where $k$ is the
+smaller dimension and $K$ the larger dimension.
 
 \subsection{Closed Forms for BRGC}
 
@@ -1175,7 +1176,7 @@ that bit on. The goal is to find a function that follows $d_w$ for the odd bits.
 The step $d_w$ is the well-known ruler function, here rotated by one so that the low bit becomes $e_1$.
 We can define the rotated ruler.
 \begin{equation}
-r(t) \coloneqq \big(\operatorname{ctz}(t)+1\big)\bmod k.
+r(t) \coloneqq \big(\operatorname{ctz}(t)+1\big)\bmod n.
 \label{eq:hub-bit-def}
 \end{equation}
 Then we can use this to specify Hamilton's closed-form curve as a mismatch walk
@@ -1188,13 +1189,13 @@ which minimally meets constratins on $\chi_w$.
 \mathbf{e}_{1} \vplus \mathbf{e}_{r(w)}, & w\ \text{even},\ w>0.
 \end{cases}
 \end{equation}
-The walk must start at $\chi_0=0$, and it is defined to end at $\chi_{2^k-1}=1$
+The walk must start at $\chi_0=0$, and it is defined to end at $\chi_{2^n-1}=1$
 which meets the final boundary condition.
 
 Given the multiplicity of valid paths~\cite{haverkort2016many}, it is possible to construct a family of closed
-forms. Here are two that produce different paths in $k=3$.
+forms. Here are two that produce different paths in $n=3$.
 
-Alternative~A sets $\chi_0=\mathbf{0}$ and $\chi_1=\chi_{2^k-1}=\mathbf{e}_{1}$.
+Alternative~A sets $\chi_0=\mathbf{0}$ and $\chi_1=\chi_{2^n-1}=\mathbf{e}_{1}$.
 For even $w>0$ set $\chi_w=\mathbf{e}_{1}\vplus \mathbf{e}_{r(w)}$ as before, but for interior odd $w$ set
 \begin{equation}
 \chi_0=\mathbf{0},\qquad
@@ -1206,7 +1207,7 @@ For even $w>0$ set $\chi_w=\mathbf{e}_{1}\vplus \mathbf{e}_{r(w)}$ as before, bu
 \label{eq:alt-a-formula}
 \end{equation}
 
-Alternative~B uses the same even-step rule, and for odd $w\notin\{1,2^k-1\}$ set
+Alternative~B uses the same even-step rule, and for odd $w\notin\{1,2^n-1\}$ set
 \begin{equation}
 \chi_w =
 \begin{cases}
@@ -1219,7 +1220,7 @@ Alternatives~A and~B can be verified by calculating $(\chi_{w})_{d_w}$ for each 
 
 Both alternatives satisfy Eq.~\ref{eq:s-walk}--Eq.~\ref{eq:s-face}, hence both yield valid (but different) closed-form rules
 for $(\ell_w^{\mathrm{in}},a_w)$ via $\ell_w^{\mathrm{in}}=h_w\vplus \chi_w$ and $a_w$ from $\chi_w\vplus \chi_{w+1}$.
-The resulting mismatch sequences differ for $k=3$.
+The resulting mismatch sequences differ for $n=3$.
 \begin{equation}
 \begin{array}{rcl}
 \text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
@@ -1241,12 +1242,12 @@ current bit plane and the transform $\mu_w$. We could extract bits
 at each level, but Alg.~\ref{alg:scatter-points} extracts all bit
 planes at once. This is a bit-matrix transpose algorithm.
 The number of operations in this algorithm is
-$m_{\text{max}}k$, where $m$ is $\log_2$ of the largest extent and
-$k$ is the dimension. In practice, this would use vectorized operations~\cite{lin2013bit,eklundh2006fast}.
+$m_{\text{max}}n$, where $m$ is $\log_2$ of the largest extent and
+$n$ is the dimension. In practice, this would use vectorized operations~\cite{lin2013bit,eklundh2006fast}.
 
 In practice, the encoding and decoding algorithms will choose cyclic affine
 transformations for the paths $\mu_w$, and we will denote them $\mu_k(w)$
-here to indicate that each dimension $k$ has its own set that acts on the
+here to indicate that each level of dimension $k\le n$ has its own set that acts on the
 Gray rank.
 
 The encoding algorithm, Alg.~\ref{alg:point-to-index},
@@ -1254,7 +1255,7 @@ starts with the identity as the transform, $\pi$. As it works from the highest
 level to the lowest, the transform for each level has a loop dependency
 on the previous transform. The update, $\pi\leftarrow \mu_k(w)\pi$, uses
 the tables computed in Sec.~\ref{sec:automated-generation}. Here, we annotate
-those tables with the dimension of active axes at each level $k$.
+those tables with the dimension of active axes at each level $s$.
 
 The central work of the loop in Alg.~\ref{alg:point-to-index} rotates
 the bit plane according to the current rotation state, then convert that
@@ -1287,10 +1288,10 @@ point coordinates. Finally, update the transform state for the level below.
 \label{alg:scatter-points}
 \begin{algorithmic}[1]
 \Require Point coordinates $p\in \mathbb{Z}^n$.
-\Require Dimension $k$.
+\Require Dimension $n$.
 \Require Dimension extents, $\mathbf{m}$, sorted non-increasing.
 \State $s_{\text{max}} \gets m[0]$
-\State $k_s \gets k$
+\State $k_s \gets n$
 \State $b \gets \text{array of size } s_{\text{max}} \text{ initialized to } 0$ \Comment{Initialize output planes.}
 \For{$s\gets 0$ \textbf{to} $s_{\text{max}}-1$}
   \While{$k_s > 0 \textbf{ and } m[k_s-1] \le s$} \Comment{Check against bit index $s$, not $b$}
