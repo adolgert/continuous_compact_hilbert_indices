@@ -288,7 +288,7 @@ Let $k_s = |\mathcal{A}_s|$ be the dimensionality of the bit plane at level $s$.
 The level-$s$ bit-plane vector, denoted $\mathbf{b}_s \in \{0,1\}^{k_s}$, is
 constructed by extracting the $(s-1)$-th bit of the coordinate $p_j$ for all
 $j \in \mathcal{A}_s$. If we denote the elements of the active set as
-$\mathcal{A}_s = \{a_1, a_2, \dots, a_{k_s}\}$ where $a_1 < a_2 < \dots$, then:
+$\mathcal{A}_s = \{a_1, a_2, \dots, a_{k_s}\}$ where $a_1 \ge a_2 ge \dots$, then:
 \begin{equation}
   b_s[i] = p_{a_i}[s-1] \quad \text{for } i = 1, \dots, k_s
 \label{eq:bit-plane-extraction}
@@ -427,7 +427,7 @@ by an origin and a primary axis.
 \end{equation}
 Every Hamiltonian Gray code ends at a vertex adjacent to where it started, so
 every Hamiltonian binary Gray code can be rotated such that its rank $w=0$
-element is at the origin and its rank $w=2^k-1$ element is at $\mathbf{e}_0$.
+element is at the origin and its rank $w=2^k-1$ element is at $\mathbf{e}_0$~\cite{caha2006hamiltonian}.
 
 The best-known Gray code, used by Butz and Hamilton among others~\cite{butz2006alternative,hamilton2006compact}, is the \emph{binary-reflected Gray code} (\brgc). This Gray code has a closed-form expression for
 $G_k$, $G_k(w)=w\vplus (w \SHR 1)$, and is
@@ -531,7 +531,9 @@ depend on the shape of the Gray code used by the child.
 In Sec.~\ref{sec:directed-edges} we will describe how to find paths $(u_w, a_w)$
 consistent with the given Gray code's $d_w$.
 
-Here we observe that, if we had both a Gray code and a path, we could construct a
+Eq.~\ref{eq:glue-low} guarantees lattice continuity across seams given a set
+of exits that are one unit vector away from the entry. Every Hamiltonian Gray code
+has a neighboring exit and entry, so we can always construct a
 table of directed edge-preserving affine transformations from a low-bit Gray code
 to its path-aligned orientation.
 \begin{equation}
@@ -1273,6 +1275,9 @@ and computation of the Gray rank, which may be a table lookup or
 the \brgc, which requires three integer operations. In all, an encoding
 should require about $20m_{\text{max}}$ integer operations.
 
+We aren't trying to optimize the functions here, as was done in
+Jia et al which groups operations for several levels~\cite{jia2025efficient} and Chen et al.
+which focuses on optimizing the 2D case~\cite{chen2007new}.
 
 Decoding is similar. The recursion and state are the same. At each level,
 extract from the Hilbert index the rank, $w_s$ for this level. Find the coordinate
@@ -1324,7 +1329,7 @@ point coordinates. Finally, update the transform state for the level below.
 
     \State $t \gets 2^k\:t + w$ \Comment{Accumulate in h}
 
-    \State $\pi \gets \mu_k(w)\circ \pi$ \Comment{Update orientation for the next sub-hypercube}
+    \State $\pi \gets \pi\circ\mu_k(w)$ \Comment{Update orientation for the next sub-hypercube}
 \EndFor
 
 \State \Return $t$
@@ -1352,7 +1357,7 @@ point coordinates. Finally, update the transform state for the level below.
 
     \State $b_s \gets \pi(v)$ \Comment{Rotate to parent frame}
 
-    \State $\pi \gets \mu_k(w) \circ \pi$ \Comment{Update orientation for the next sub-hypercube}
+    \State $\pi \gets \pi\circ\mu_k(w)$ \Comment{Update orientation for the next sub-hypercube}
 \EndFor
 
 \State $p \gets \text{Gather}(b, \mathbf{m})$ \Comment{Assemble bit-planes into point}
@@ -1367,6 +1372,11 @@ It is valuable to be able to map a whole domain $P_k(\mathbf{m})$
 to its Hilbert indices. Given the recursive structure of the Hilbert curve,
 iterating through indices greatly reduces the total amount
 of computation compared to computing each index separately.
+
+Bartholdi and Goldsman discuss finding predecessors and successors discuss neighbor-finding
+through vertex labeling~\cite{bartholdi2001vertex}, and Chen et al discuss next indices for a 2D variant
+of the Hilbert curve~\cite{chen2007new}, but this presentation gives an explicit stack-based
+approach to streaming through neighboring Hilbert indices or, later in the section, neighboring points.
 
 We could picture the calculation of all points in $P_k(\mathbf{m})$ as a nested
 for-loop where the top loop is over the highest level and the most inner loop
