@@ -30,7 +30,7 @@ extern "C" {
  * name:       Table family name ("brgc", "balanced", "random", etc.)
  * gray_index: Index of the Gray code within (name, k)
  * path_index: Index of the child path within that Gray code
- * max_dim:    Maximum dimension to preload (1..8, or 0 for default=8)
+ * max_dim:    Maximum dimension to preload (1..10, or 0 for default=10)
  *
  * Returns 0 on success, -1 on error.
  */
@@ -58,17 +58,17 @@ int hilbert_tables_switch(const char* name, int gray_index, int path_index);
 /*
  * Table lookup functions - same signatures as random_tables.h
  *
- * k: dimension (1..8)
+ * k: dimension (1..10)
  * w: position index (0..2^k-1)
  * g: Gray code value (0..2^k-1)
  *
  * Returns 0 on error (no tables loaded, k out of range, etc.)
  * If requested table doesn't exist, falls back to brgc/0/0 automatically.
  */
-uint8_t hilbert_gray(uint32_t k, uint32_t w);
-uint8_t hilbert_gray_rank(uint32_t k, uint32_t g);
-uint8_t hilbert_child_entry(uint32_t k, uint32_t w);
-uint8_t hilbert_child_dir(uint32_t k, uint32_t w);
+uint16_t hilbert_gray(uint32_t k, uint32_t w);
+uint16_t hilbert_gray_rank(uint32_t k, uint32_t g);
+uint16_t hilbert_child_entry(uint32_t k, uint32_t w);
+uint16_t hilbert_child_dir(uint32_t k, uint32_t w);
 
 /*
  * Check if the last lookup used fallback to brgc/0/0.

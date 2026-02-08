@@ -42,10 +42,10 @@ static bool compare_tables_ctx(hilbert_tables_ctx_t *ctx, int k,
 
     for (uint32_t w = 0; w < n; w++)
     {
-        uint8_t got_entry = hilbert_child_entry_ctx(ctx, k, w);
-        uint8_t got_dir = hilbert_child_dir_ctx(ctx, k, w);
-        uint8_t want_entry = static_cast<uint8_t>(exp_entry[w]);
-        uint8_t want_dir = static_cast<uint8_t>(exp_dir[w]);
+        uint16_t got_entry = hilbert_child_entry_ctx(ctx, k, w);
+        uint16_t got_dir = hilbert_child_dir_ctx(ctx, k, w);
+        uint16_t want_entry = static_cast<uint16_t>(exp_entry[w]);
+        uint16_t want_dir = static_cast<uint16_t>(exp_dir[w]);
 
         if (got_entry != want_entry)
         {
@@ -101,7 +101,7 @@ int main(int argc, char *argv[])
     }
 
     const char *families[] = {"brgc", "theoremd", "balanced", "corollaryb", "random"};
-    const int max_k = 8;
+    const int max_k = 10;
 
     std::set<std::string> allowed_methods = {
         METHOD_HAMILTON,
@@ -127,8 +127,8 @@ int main(int argc, char *argv[])
             for (int gi = 0; gi < gray_count; gi++)
             {
                 const uint32_t n = 1u << k;
-                std::vector<uint8_t> gray8(n);
-                if (hilbert_tables_read_gray(ctx, family, k, gi, gray8.data()) < 0)
+                std::vector<uint16_t> gray16(n);
+                if (hilbert_tables_read_gray(ctx, family, k, gi, gray16.data()) < 0)
                 {
                     std::cerr << "FAIL: unable to read gray for " << family
                               << "/k=" << k << "/gi=" << gi << "\n";
@@ -138,7 +138,7 @@ int main(int argc, char *argv[])
 
                 std::vector<uint32_t> gray32(n);
                 for (uint32_t w = 0; w < n; w++)
-                    gray32[w] = gray8[w];
+                    gray32[w] = gray16[w];
 
                 const bool is_brgc_curve = (std::strcmp(family, "brgc") == 0) && is_brgc(k, gray32);
 

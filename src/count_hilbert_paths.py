@@ -4,7 +4,7 @@ count_hilbert_paths.py
 
 Plot the number of valid Hilbert curve paths for different Gray codes.
 
-Reads count_paths.csv and plots ln(ln(path_count)) vs dimension for k >= 3,
+Reads count_paths.csv and plots log2(log2(path_count)) vs dimension for k >= 3,
 with different colors for each Gray code family.
 """
 
@@ -61,8 +61,9 @@ def load_data(csv_file):
     # Convert path_count from string to Decimal for arbitrary precision
     df['path_count_decimal'] = df['path_count'].apply(Decimal)
 
-    # Compute ln(ln(path_count)) using high-precision arithmetic
+    # Compute log2(log2(path_count)) using high-precision arithmetic
     # We need to handle very large numbers, so use Decimal's ln()
+    ln2 = float(Decimal(2).ln())  # ln(2) for base conversion
     def log_log(x):
         if x <= 1:
             return float('nan')
@@ -70,7 +71,10 @@ def load_data(csv_file):
         ln_x = float(x.ln())
         if ln_x <= 0:
             return float('nan')
-        return np.log(ln_x)
+        log2_x = ln_x / ln2
+        if log2_x <= 0:
+            return float('nan')
+        return np.log2(log2_x)
 
     df['log_log_count'] = df['path_count_decimal'].apply(log_log)
 
@@ -107,11 +111,12 @@ def plot_path_counts(df, output_basename):
                    marker=marker, linewidths=2)
 
     ax.set_xlabel('Dimension')
-    ax.set_ylabel('Path Count [log-log]')
+    ax.set_ylabel(r'Path Count [$\log_2$-$\log_2$]')
     ax.set_title('Number of Paths for Different Gray Codes')
 
-    # Set x-axis to show integer ticks only
-    ax.set_xticks(range(3, 9))
+    # Set x-axis to show integer ticks up to max dimension in data
+    max_k = int(df_filtered['k'].max()) if not df_filtered.empty else 8
+    ax.set_xticks(range(3, max_k + 1))
 
     ax.grid(True, alpha=0.3)
     ax.legend(loc='upper left', fontsize=18)

@@ -34,7 +34,7 @@ using u32 = std::uint32_t;
 //
 // Returns the total count of valid paths (sum over all final states with
 // Hamming weight 1).
-bigint count_paths_for_gray(int k, const std::vector<u8>& gray)
+bigint count_paths_for_gray(int k, const std::vector<uint16_t>& gray)
 {
     const u32 N = 1u << k;
     const u32 S = 1u << k;
@@ -178,7 +178,7 @@ int main(int argc, char* argv[])
     {
         const char* family = FAMILY_NAMES[fi];
 
-        for (int k = 1; k <= 8; k++)
+        for (int k = 1; k <= 10; k++)
         {
             const u32 size = 1u << k;
 
@@ -190,7 +190,7 @@ int main(int argc, char* argv[])
             for (int gray_idx = 0; gray_idx < gray_count; gray_idx++)
             {
                 // Read the Gray code
-                std::vector<u8> gray(size);
+                std::vector<uint16_t> gray(size);
                 if (hilbert_tables_read_gray(ctx, family, k, gray_idx, gray.data()) < 0)
                 {
                     std::cerr << "Failed to read Gray code for " << family

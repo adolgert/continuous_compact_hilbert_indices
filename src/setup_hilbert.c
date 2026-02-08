@@ -11,7 +11,7 @@
 
 /* Global context - must be initialized before use */
 static hilbert_tables_ctx_t* g_ctx = NULL;
-static int g_max_dim = 8;  /* Track max_dim for use in switch */
+static int g_max_dim = 10;  /* Track max_dim for use in switch */
 
 int hilbert_tables_init(const char* filename, const char* name,
                         int gray_index, int path_index, int max_dim)
@@ -35,9 +35,9 @@ int hilbert_tables_init(const char* filename, const char* name,
         return -1;
     }
 
-    /* Default max_dim to 8 if not specified */
-    if (max_dim <= 0) max_dim = 8;
-    if (max_dim > 8) max_dim = 8;
+    /* Default max_dim to 10 if not specified */
+    if (max_dim <= 0) max_dim = 10;
+    if (max_dim > 10) max_dim = 10;
 
     /* Preload all dimensions */
     if (hilbert_tables_preload(g_ctx, max_dim) < 0) {
@@ -70,22 +70,22 @@ int hilbert_tables_switch(const char* name, int gray_index, int path_index)
     return hilbert_tables_preload(g_ctx, g_max_dim);
 }
 
-uint8_t hilbert_gray(uint32_t k, uint32_t w)
+uint16_t hilbert_gray(uint32_t k, uint32_t w)
 {
     return hilbert_gray_ctx(g_ctx, k, w);
 }
 
-uint8_t hilbert_gray_rank(uint32_t k, uint32_t g)
+uint16_t hilbert_gray_rank(uint32_t k, uint32_t g)
 {
     return hilbert_gray_rank_ctx(g_ctx, k, g);
 }
 
-uint8_t hilbert_child_entry(uint32_t k, uint32_t w)
+uint16_t hilbert_child_entry(uint32_t k, uint32_t w)
 {
     return hilbert_child_entry_ctx(g_ctx, k, w);
 }
 
-uint8_t hilbert_child_dir(uint32_t k, uint32_t w)
+uint16_t hilbert_child_dir(uint32_t k, uint32_t w)
 {
     return hilbert_child_dir_ctx(g_ctx, k, w);
 }
