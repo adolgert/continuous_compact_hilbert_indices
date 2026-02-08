@@ -1,19 +1,23 @@
 \documentclass{article}
+
+% --- Fonts and math ---
+\usepackage{newpxtext}        % Palatino text
 \usepackage{amsmath, amssymb, amsthm}
-\usepackage{mathtools}      % For \coloneqq and other extensions
+\usepackage{newpxmath}        % Palatino math — must follow amsmath/amssymb
+\usepackage{mathtools}        % For \coloneqq and other extensions
+\usepackage{microtype}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\usepackage{booktabs}       % For nice tables
+\usepackage{booktabs}         % For nice tables
 \usepackage{array}
 \usepackage{graphicx}
-\usepackage{xspace}
 \graphicspath{{figures/}}
 \DeclareGraphicsExtensions{.pdf,.png,.jpg}
+\usepackage{xspace}
+\usepackage{enumitem}         % For customized lists
 \usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{enumitem}       % For customized lists
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning}
+
+% --- Page layout ---
 \usepackage{geometry}
 \geometry{
   left=0.75in,
@@ -23,6 +27,38 @@
 }
 \usepackage{setspace}
 \onehalfspacing
+
+% --- Section titles ---
+\usepackage{titlesec}
+\titleformat{\section}
+  {\large\bfseries\sffamily}{\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalsize\bfseries\sffamily}{\thesubsection}{0.7em}{}
+
+% --- Captions ---
+\usepackage[font=small, labelfont=bf, labelsep=period]{caption}
+
+% --- Headers ---
+\usepackage{fancyhdr}
+
+% --- Citations (must precede hyperref) ---
+\usepackage{natbib}
+
+% --- Hyperlinks and cross-references (load last) ---
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  citecolor=green!50!black,
+  urlcolor=blue!70!black,
+  pdftitle={Lattice-Continuous Compact Hilbert Indices},
+  pdfauthor={Andrew Dolgert},
+}
+
+% --- TikZ (order doesn't matter much, but after hyperref is fine) ---
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+
 
 % ============================================================================
 % THEOREM ENVIRONMENTS
@@ -37,6 +73,10 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{example}[theorem]{Example}
 \newtheorem{remark}[theorem]{Remark}
+
+% - \citep{hamilton2008compact} → (Hamilton and Rao-Chaplin, 2008) — for parenthetical
+% - \citet{hamilton2008compact} → Hamilton and Rao-Chaplin (2008) — for textual/inline
+% - \citep[Sec.~3]{hamilton2008compact} → (Hamilton and Rao-Chaplin, 2008, Sec. 3) — with a note
 
 % ============================================================================
 % CUSTOM COMMANDS FOR NOTATION
@@ -77,12 +117,17 @@
 
 
 \title{Lattice-Continuous Compact Hilbert Indices via Affine Transformations on Hypercubes}
-\author{Andrew Dolgert}
+\author{Andrew Dolgert \\ \texttt{adolgert@andrew.cmu.edu}}
 \date{\today}
 
 
 \begin{document}
 \maketitle
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Lattice-Continuous Compact Hilbert Indices}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
 \begin{abstract}
 Space-filling curves are fundamental to combinatorial optimization and multidimensional indexing.
 The Hilbert curve continues to be a central tool to embed data in different dimensions,
@@ -94,6 +139,7 @@ Hilbert curves using any Hamiltonian Gray code, not just the binary-reflected Gr
 In addition, those curves may be defined on domains of unequal dimensions,
 adding lattice continuity to the previous implementation of compact Hilbert indices.
 \end{abstract}
+\noindent\textbf{Keywords:} space-filling curves, Hilbert curves, Gray codes
 
 \section{Introduction}\label{sec:introduction}
 
@@ -1042,19 +1088,26 @@ closed-form curves for the \brgc.
 
 \subsection{Gray Codes}\label{sec:gray-codes}
 
-This algorithm uses Gray codes as a bijection $\mathbb{Z}\leftrightarrow V_n$
+The Hilbert curve algorithm uses Gray codes as a bijection $\mathbb{Z}\leftrightarrow V_n$
 and for predefined seam directions $d_w$. In order to emphasize that Hilbert curves
 exist for \emph{any} Gray code, Sec.~\ref{sec:experimental-validation} uses
-balanced Gray codes~\cite{bhat1996balanced}, Knuth's Theorem-D~\cite{knuth2004art},
+balanced Gray codes~\cite{bhat1996balanced}, Knuth's Theorem-D and Corollary-B~\cite{knuth2004art},
 random Gray codes, and the \brgc.
 
-Instead of relying on affine transformations of the \brgc, we construct random Gray
+One kind of random Gray code relies on affine transformations of the \brgc. Instead, we construct random Gray
 codes with iterative backtracking where candidates are ranked by Warnsdorff degree~\cite{harofteh2026spin}.
 If the algorithm doesn't converge
 within ten thousand iterations, it can be more efficient to start the search again
 than allow it to continue to backtrack. While this can be expensive, even
 for smaller dimensions~\cite{rubin1974search,kreher1999combinatorial}, finding
-new Gray codes in eight dimensions takes less than a second.
+new Gray codes in ten dimensions takes less than a second.
+
+For smaller dimensions, Gray codes can be stored in tables, but the $2^n$ size quickly
+becomes large~\cite{lawder2000calculation}. Beyond 12~or 14~dimensions, the \brgc is the
+first choice because it has a closed form, but both of Knuth's constructions will generate
+a higher-dimensional Gray code from a lower-dimensional Gray code, making them reasonably
+efficient for high-dimensional, random constructions if needed.
+
 
 \subsection{Hub State Hilbert Curve}
 
@@ -1152,9 +1205,9 @@ that form lattice-continuous paths through a particular Gray code.
 
 Mismatch states ignore the current location in the unit cube and calculate
 instead the relationship between the parent and child. They reduce the two
-graph edges from entry to exit and exit to next entry, into a single step.
+graph edges, from entry to exit and from exit to next entry, into a single step.
 
-At each step, the state space is of size $|V_n|=2^{n-1}$ because it is limited
+At each step, the state space is of size $|V_{n-1}|=2^{n-1}$ because it is limited
 to half of the unit cube by the constraint from $d_w$. If we store the axis
 that leads from one step to the next, then space complexity is $\mathcal{O}(2^{n-1} n)$.
 The number of ways to reach one state from the next is along each of $n$
@@ -1168,10 +1221,10 @@ were visited, and each layer depends only on the previous layer.
 The algorithm starts with a base case at the origin. For each layer, conduct
 a feasibility check for each next state, according to the constraints on
 mismatch steps. Store reachable states and the axis that led to them.
-The terminal condition enforces the final corner constraint through
+The terminal condition enforces that the final corner is one axis
+away from the origin through
 the condition $\text{wt}(s_{\text{final}})=1$ on the Hamming weight.
-This is equivalent to the statement that the final corner is one axis
-away from the origin. Once the final
+Once the final
 valid state is found, walk backwards to reconstruct allowed sequences
 of cyclic affine transitions.
 
@@ -1270,18 +1323,30 @@ current bit plane and the transform $\mu_w$. We could extract bits
 at each level, but Alg.~\ref{alg:scatter-points} extracts all bit
 planes at once. This is a bit-matrix transpose algorithm.
 The number of operations in this algorithm is
-$m_{\text{max}}n$, where $m$ is $\log_2$ of the largest extent and
-$n$ is the dimension. In practice, this would use vectorized operations~\cite{lin2013bit,eklundh2006fast}.
+$m_{\text{max}}n$, where $m_{\text{max}}$ is $\log_2$ of the largest extent and
+$n$ is the dimension. In practice, this would use divide-and-conquer
+to reduce operation count~\cite{lin2013bit,eklundh2006fast}.
 
 In practice, the encoding and decoding algorithms will choose cyclic affine
 transformations for the paths $\mu_w$, and we will denote them $\mu_k(w)$
 here to indicate that each level of dimension $k\le n$ has its own set that acts on the
 Gray rank.
+\begin{equation}
+   \mu_k(w) \mapsto (\mathbf{u}_w,a_w)_k \mapsto T_k(\mathbf{u}_w,a_w)
+\end{equation}
+The cyclic affine automorphism, $T_k(\mathbf{u}, a)$, where $k$ is the dimension
+at this level, becomes a short bit-shifting equation in code.
+Call the $k$-bit mask $c_k$. Using $|$ for OR, $\&$ for AND, $\%$ for a non-negative modulo, and $\gg$ for
+right-shift,
+\begin{equation}
+   T_k(\mathbf{u},a)\circ y=\rho^{a} \mathbf{y} + \mathbf{u} \mapsto (((y|(y\ll a)) \gg (a\% k)) \mathbin{\&} c_k) \oplus u.
+\end{equation}
+This has six integer operations if values fit into native integers.
 
 The encoding algorithm, Alg.~\ref{alg:point-to-index},
 starts with the identity as the transform, $\pi$. As it works from the highest
 level to the lowest, the transform for each level has a loop dependency
-on the previous transform. The update, $\pi\leftarrow \mu_k(w)\pi$, uses
+on the previous transform. The update, $\pi\leftarrow T_k(\mathbf{u}_w,a_w)\circ \pi$, uses
 the tables computed in Sec.~\ref{sec:automated-generation}. Here, we annotate
 those tables with the dimension of active axes at each level $s$.
 
@@ -1321,7 +1386,7 @@ point coordinates. Finally, update the transform state for the level below.
 \State $s_{\text{max}} \gets m[0]$
 \State $k_s \gets n$
 \State $b \gets \text{array of size } s_{\text{max}} \text{ initialized to } 0$ \Comment{Initialize output planes.}
-\For{$s\gets 0$ \textbf{to} $s_{\text{max}}-1$}
+\For{$s\gets 0$ \textbf{ to } $s_{\text{max}}-1$}
   \While{$k_s > 0 \textbf{ and } m[k_s-1] \le s$} \Comment{Check against bit index $s$, not $b$}
     \State $k_s \gets k_s- 1$
   \EndWhile
@@ -1552,7 +1617,6 @@ from Hamilton and Rao-Chaplin~\cite{hamilton2008compact}.}
 % Produced by haverkort_metrics.c
 \begin{table}[htbp]
 \centering
-\label{tab:locality-metrics}
 \begin{tabular}{llrrrr}
 \toprule
 Domain & Aspect & Hamilton $\mathrm{WL}_\infty$ & LC-CHI $\mathrm{WL}_\infty$ & Hamilton WBA & LC-CHI WBA \\
@@ -1565,7 +1629,7 @@ $8192 \times 32$   & 256:1 & 512  & 26.2  & 528  & 2.33 \\
 \end{tabular}
 \caption{Worst-case locality metrics for Hamilton-CHI and LC-BRGC across rectangular domains.
 Key metrics: $\mathrm{WL}_\infty$ (Chebyshev locality), $\mathrm{WL}_2$ (Euclidean locality),
-$\mathrm{WL}_1$ (Manhattan locality), WBA (bounding box area ratio), WBP (bounding box perimeter ratio).}
+$\mathrm{WL}_1$ (Manhattan locality), WBA (bounding box area ratio), WBP (bounding box perimeter ratio).\label{tab:locality-metrics}}
 \end{table}%
 Some simple locality measurements in Table~\ref{tab:locality-metrics}
 compute the ratio of a geometric distance
@@ -1699,7 +1763,7 @@ exploration and measurement of large assortments of Hilbert curves.
 
 
 
-\bibliographystyle{plain}
+\bibliographystyle{plainnat}
 \bibliography{article}
 
 \end{document}
