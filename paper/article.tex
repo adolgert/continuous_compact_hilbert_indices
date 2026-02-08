@@ -223,40 +223,67 @@ them.
 
 \section{Related Work}\label{sec:related-work}
 
-This work relies first on our understanding of Gray codes, from Rubin's early work~\cite{rubin1974search}
+This work relies first on our understanding of binary Gray codes, from Rubin's early work~\cite{rubin1974search}
 to Knuth's treatise~\cite{knuth2004art} which emphasized the importance of the direction
-of movement from vertex to vertex. This work excludes those Gray codes that aren't Hamiltonian,
-such as the monotone Gray code of Haverkort~\cite{bos2015hyperorthogonal}, despite their
-advantageous locality properties.
+of movement from vertex to vertex. While Haverkort explored Gray codes that aren't Hamiltonian cyclic,
+such as the monotone Gray code~\cite{bos2015hyperorthogonal}, they are not considered here.
 
-Franco et al.~\cite{franco2018alternative,franco2025pareto} explore the
-locality of space-filling curves by sampling statistically from
-all possible Hilbert curves based on the binary-reflected Gray code (\brgc). This work highlights
-how important it is to be able to generate from the full space of curves.
+The group theoretic understanding of Hilbert curves was improved considerably by
+Alber and Niedermeier's analysis of symmetries and use of generating elements~\cite{alber2000multidimensional}.
+This work assumes the existence of a path through a Gray code, called an ``indexing,''
+and constructs recursive, lattice-continuous Hilbert curves from generators of an indexing.
+This paper focuses on the existence and construction of those indexings, given a Gray code.
 
-A masterful example of both application and development of Hilbert
-curves comes from Bradley and Jahn~\cite{bradley2022behaviour} who refine levels
-of Hilbert curves on-demand and with mixed-radix Hilbert index. These demonstrated the
-efficacy of the group-theoretic presentation of Alber and Niedermeier~\cite{alber2000multidimensional}
-for dynamic creation of curves. It motivated the need for existence arguments
-in Sec.~\ref{sec:existence} and Sec.~\ref{sec:unequal-side-lengths}.
+Using a similar group-theoretic approach, Bradley and Jahn developed a 
+mixed-radix Hilbert curve with indices that are not powers of two~\cite{bradley2022behaviour}.
+They use the solid theoretical basis to implement an on-demand adaptive
+refinement of the Hilbert curve that enables finer detail in the places where there
+are more points. This work adds to that toolkit by creating Hilbert curves
+with unequal dimensions that remain lattice continuous. It also expands
+on their use of the \brgc by defining curves for multiple Gray codes, which should
+allow for further problem-dependent optimization of locality.
 
-On the computational side, Butz~\cite{butz2006alternative} and Lawder~\cite{lawder2000calculation}
-made the most commonly-used algorithms. There is still need to support broader
+The modern approach to locality of data access using Hilbert curves is the exploration by
+Franco et al.~\cite{franco2018alternative,franco2025pareto}. They statistically sample from
+all possible Hilbert curves based on the binary-reflected Gray code (\brgc). Their work highlights
+how important it is to be able to generate from the full space of curves,
+and this paper expands on that space of curves. There is still need to support broader
 classes of Hilbert curves using table generation to overcome the difficulty
 of making Hilbert curves that aren't the \brgc~\cite{kamata1997address}.
-These most common algorithms would have been superseded by the two later papers
-by Hamilton and Rao-Chaplin, except that there remained unexplained complexity in their
-implementation~\cite{hamilton2006compact,hamilton2008compact}. The complexity showed up
-in their definition of cyclic affine rotation with a $+1$, in the use of an embedding of
-active axes as a suffix embedding, and a lack of clarity about why the resulting curve
-might be discontinuous.
 
-It is the successes of Hamilton's papers that motivated the investigations here.
+There is a body of work on the computation of Hilbert curves, starting with Butz's explanation
+of bit planes~\cite{butz2006alternative}. Lawder's thesis clarified the algorithm as a descent
+through levels of the bit planes, accumulating rotations~\cite{lawder2000calculation}. It became
+the basis for most modern implementations that maps a point to a Hilbert index or a Hilbert
+index to a point.
+
+There are variations on those two maps. Butz also defined a mapping from a floating-point
+value to a Hilbert point by using the bit representation of the float as an integer point~\cite{butz2006alternative}. The most current usage of this technique is exhibited by the \textsc{cgal}
+project which sorts points using a short-circuited comparison operator~\cite{cgal:dd-ss-26a}.
+
+There are also computational variants of Hilbert calculations that focus on how to calculate the
+next map for a neighboring point or a neighboring index.
+The SFCGen paper cites a website from Doug Moore for incremental calculation of points~\cite{jin2005sfcgen}.
+There is also a Lindenmayer system approach that looks at all of the maps you can think of,
+citing them as $\mathcal{O}(\log n)$ in the dimension of the curve~\cite{lunnon2013hilbert}.
+Bartholdi and Goldsman discuss finding predecessors and successors discuss neighbor-finding
+through vertex labeling~\cite{bartholdi2001vertex}, and Chen et al discuss next indices for a 2D variant
+of the Hilbert curve~\cite{chen2007new}, but this presentation gives an explicit stack-based
+approach to streaming through neighboring Hilbert indices or, later in the section, neighboring points.
+
+It is often the case that the domain of interest is not square or not a hypercube.
+The simplest solution is to use a subset of a Hilbert curve that is a hypercube, but this
+can cause index representations to be much larger, and it forgoes lattice continuity within
+the desired domain. Hamilton and Rao-Chaplin present a technique, based on Lawder's presentation,
+that packs the bits of a Hilbert index into a minimal representation for a hyperrectangle
+where sides are powers of two~\cite{hamilton2006compact,hamilton2008compact}. This packing
+isn't lattice continuous in most cases, as shown in Fig.~\ref{fig:discontinuity-example}.
+
+The successes of Hamilton's papers motivated the investigations below.
 Their definition of active axes and ability to discover a closed-form for a set
 of transforms that define a path through the \brgc (at least for
 equal axes) suggested that further study of the problem's symmetries could clarify
-how to construct a lattice-continuous version. We find below that it is not the
+how to construct a lattice-continuous version. We find that it is not the
 symmetries of the \brgc that guarantee a Hilbert curve but the symmetries of
 the unit hypercube.
 
@@ -439,7 +466,7 @@ $n$ & The number of dimensions for the whole lattice \\
 $k$ & The number of dimensions for one level in a lattice \\
 $s$ & A level of the bit plane decompostion \\
 $V_n$ & The space of $n$-dimensional one-bit Galois fields, $\mathbb{F}_2^n$ \\
-$P_n(\mathbf{m})$ & A hyperrectangle with finite, power-of-two extent \\
+$P_n(\mathbf{m})$ & A hyperrectangle with power-of-two extents $\mathbf{m}$ \\
 $t$ & Hilbert index \\
 $\mathbf{e}_j$ & Unit vector along $j$ axis \\
 $Q_k$ & Hypercube in $k$ dimensions \\
@@ -1371,10 +1398,6 @@ to its Hilbert indices. Given the recursive structure of the Hilbert curve,
 iterating through indices greatly reduces the total amount
 of computation compared to computing each index separately.
 
-Bartholdi and Goldsman discuss finding predecessors and successors discuss neighbor-finding
-through vertex labeling~\cite{bartholdi2001vertex}, and Chen et al discuss next indices for a 2D variant
-of the Hilbert curve~\cite{chen2007new}, but this presentation gives an explicit stack-based
-approach to streaming through neighboring Hilbert indices or, later in the section, neighboring points.
 
 We could picture the calculation of all points in $P_k(\mathbf{m})$ as a nested
 for-loop where the top loop is over the highest level and the most inner loop
