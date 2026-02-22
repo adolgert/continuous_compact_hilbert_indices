@@ -73,6 +73,7 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{example}[theorem]{Example}
 \newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
 
 % - \citep{hamilton2008compact} → (Hamilton and Rao-Chaplin, 2008) — for parenthetical
 % - \citet{hamilton2008compact} → Hamilton and Rao-Chaplin (2008) — for textual/inline
@@ -138,45 +139,66 @@ a small state search. It allows us to make a general construction of
 Hilbert curves using any Hamiltonian Gray code, not just the binary-reflected Gray code.
 In addition, those curves may be defined on domains of unequal dimensions,
 adding lattice continuity to the previous implementation of compact Hilbert indices.
+
+The compact Hilbert indices of Hamilton and Rao-Chaplin are the state of the art
+for encoding and decoding Hilbert curves on hyperrectangles with
+power-of-two side lengths, but the resulting curves are not lattice-continuous
+when the side lengths are unequal. Moreover, every known construction relies
+on the binary-reflected Gray code (BRGC).
+
+We show that the problem of gluing recursive Hilbert curve segments
+is isomorphic to a constrained walk on a hypercube, captured by
+a single $n$-bit state we call the \emph{mismatch variable}.
+This reduction has three consequences.
+First, we prove that a lattice-continuous Hilbert curve exists for
+\emph{every} Hamiltonian Gray code, not just the BRGC, in any number of
+dimensions.
+Second, we extend this existence result to hyperrectangles with
+unequal power-of-two extents, providing the first
+lattice-continuous compact Hilbert index for such domains.
+Third, we give encoding, decoding, and curve-generation algorithms:
+a dynamic program constructs valid orientation tables for any
+Gray code in $\mathcal{O}(n \cdot 4^n)$ time, encoding and decoding on
+hyperrectangles run in $\mathcal{O}(M)$ time matching the
+equal-extent case, and a next-point iterator achieves
+$\mathcal{O}(n)$ amortized time per point over the full domain.
 \end{abstract}
 \noindent\textbf{Keywords:} space-filling curves, Hilbert curves, Gray codes
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:introduction}
-
-\subsection{Background and Motivation}\label{sec:actual-introduction}
-
+\subsection{Background}\label{sec:actual-introduction}
 Space-filling curves provide a locality-preserving mapping between multidimensional
 space and a linear index. The analysis of these curves attracts a broad range
 of disciplines, from group theory~\cite{alber1998multi,cannon2007group} and
-combinatorics~\cite{dvovrak2007hamiltonian} to automata~\cite{bader2012space}.
-More broad are the applications, with a rich history in database indexing,
-high-performance computing, and now artificial intelligence.
+combinatorics~\cite{dvovrak2007hamiltonian} to tensor products~\citep{chen2010novel}, Lindenmayer theory~\cite{lunnon2013hilbert}, and automata~\cite{bader2012space}.
+They have applications in database indexing,
+high-performance computing, and now artificial intelligence. (XXX add citations)
 
-While early forms of the Hilbert curve were lauded for their ability to induce
-spatial locality~\cite{butz2006alternative}, later work has sought to improve
-on this application by using mixed-radix implementations~\cite{bradley2022behaviour},
-compact representations with unequal side lengths~\cite{hamilton2008compact},
-or a panoply of different space-filling curves~\cite{bos2015hyperorthogonal}.
-These alternatives make space-filling curves on domains of different sizes
-or compute those curves more quickly or generate varieties of curves that may
-have better locality properties~\cite{bos2015hyperorthogonal,haverkort2016many,haverkort2010locality}.
+% This is about the orientation table.
+\cite{alber2000multidimensional} show a Hilbert curve is defined by a cyclic, binary Gray code and a table of orientations for child cyclic, binary Gray codes. For dimensions greater than two, there are many orientation tables for a particular Gray code, and different Gray codes have different sets of orientation tables.
 
-The state of the art for Hilbert curves, both in terms of computation and
-supporting unequal domains, are the compact Hilbert indices by
-Hamilton and Rao-Chaplin~\cite{hamilton2008compact}. Their work creates a
-curve that is a bijection between points and indices but is not lattice-continuous
-in those indices. It relies heavily on the symmetries of the binary-reflected
-Gray code for the existence of solutions and closed-form expression.
+This article studies the existence and generation of orientation tables, which we sometimes call that path through the child hypercubes. We show that the set of allowed tables can be reduced to a walk in a space that relates a parent binary hypercube to a child binary hypercube, which we call a \emph{mismatch variable}. That mismatch variable will help us understand the two main classes of Hilbert curves, those that use binary reflected Gray codes (\brgc), and those that do not.
 
-Every Hilbert curve is defined by a Gray code and a set of transforms that
-define a continuous path through that Gray code one level down~\cite{alber2000multidimensional}.
-We propose an isomorphism between the continuous path and a constrained walk
-in a hypercube, greatly simplifying the analysis and discovery of paths
-that support lattice-continuous Hilbert curves. This allows us to prove
-the existence of Hilbert curves for any Gray code and for unequal dimensions
-using any Gray code.
+Most work on Hilbert curves uses the \brgc as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions associated with simulation and indexing problems. (XXX cite) While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function.
+The most recent advancement is the work of \citet{bradley2022behaviour} who created an $\mathcal{O}(2^n)$ algorithm to generate orientation tables they call ``bubble'' and ``ring.'' These tables are based on an understanding of the degrees of freedom that the \brgc ruler function permits the path through the child hypercubes.
 
-\begin{figure}[h]
+For Gray codes that are not the \brgc, we follow \citet{alber2000multidimensional} in considering only cyclic binary Gray codes. The standard practice is to create an $n$-dimensional lattice of size $\{0,1,2,3\}^n$ and solve for paths that obey continuity conditions between child hypercubes. This works until the tables become too large for the given application. If we want to look for a geometric understanding of paths for arbitrary Gray codes, they might come from early observations that the entry point of each subcube will retain the even or odd parity of the initial boundary condition~\citep{lawder2000calculation,butz2006alternative}. That observations raises questions about how parity might help simplify construction of orientation paths.
+
+\begin{question}\label{ques:parity}
+Can we expand the on the parity observations of Butz and Lawder to find a way to construct orientation tables instead of searching for them with graph search?
+\end{question}
+The central question isn't construction, it's whether, for all Gray codes, an orientation table exists.
+\begin{question}\label{ques:existence-all-gray}
+Does there always exist an orientation table that will create a lattice-continous Hilbert curve given \emph{any} cyclic binary Gray code?
+\end{question}
+As a corollary to that, we might look at the work of \citet{hamilton2006compact} on Hilbert curves for domains with unequal, power-of-two extents. That work provides an algorithm that is lattice-continuous for \emph{some} domains with unequal extent but not all, and it implies that the existing solutions rely on the symmetry of the \brgc.
+\begin{question}\label{ques:unequal}
+Is there always a lattice-continuous solution for a Hilbert curve in a domain that has unequal, power-of-two extents?
+\end{question}
+
+
+\begin{figure}[htbp]
 \begin{center}
 \begin{tikzpicture}[scale=1.2]
     \draw[step=1, gray, very thin] (0,0) grid (4,2);
@@ -211,127 +233,97 @@ using any Gray code.
 \caption{The simplest Hilbert curve for which the compact Hilbert indices algorithm~\cite{hamilton2008compact}
 produces a discontinuous result and its lattice-continuous counterpart from this work.\label{fig:discontinuity-example}}
 \end{figure}
-The approach here phrases the problem not as group actions, as in Alber~\cite{alber1998multi},
-or as bit-shifting, as in Hamilton~\cite{hamilton2006compact}. This paper works within
-$\mathbb{F}_2^n$, the $n$-dimensional vector space over the binary field. Elements of this space
-are binary strings of length $n$ (or $n$-bit vectors), where addition corresponds to
-bitwise XOR operators.
-This clarifies that the most important symmetries are affine
-transformations of the hypercube, not of the Gray code itself, but it also
-enables concise derivation of a linear-time algorithm for a Hilbert curve.
-It takes us from ``1536 curves exist'' for the \brgc~\cite{haverkort2016many}
-to the ability to generate
-a gluing path for any Hamiltonian Gray code in $\mathcal{O}(n)$ time.
-Then we can deploy that path to encode and decode points on lattices
-whose dimensions are unequal powers of two in $\mathcal{O}(M)$ where $M$
-is the bits that represent a point in the hypercube. This incurs no expense over the
-algorithms of Hamilton and Rao-Chaplin. It is a framework to harness
-the full family of Hilbert-like curves that Alber told us must exist~\cite{alber1998multi}.
 
-\subsection{Contributions}
 
-The goal of this work is to use the clarity of symmetry in $\mathbb{F}_2^n$
-to simplify and make practical
-the range of Hilbert curves studied. We will use a mechanistic approach
-because it dovetails with the algorithms.
+\subsection{Our Results}
 
+We answer question~\ref{ques:parity} in the positive by looking closely at the
+two-level Hilbert curve in $n$ dimensions, which \citet{alber2000multidimensional}
+identified as defining a Hilbert curve for all levels. Focus on the relative position
+of the curve in the parent level and the entrance to the hypercube in the child level.
+\begin{definition}[Mismatch state]
+For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
+\begin{equation}\label{eq:mismatch-intro}
+  \chi_w = h_w \vplus u_w
+\end{equation}
+where $h_w\in \mathbb{F}_2^n$ is the index of the parent cube in and
+$u_w\in \mathbb{F}_2^n$ is the entrance corner in the child cube.
+\end{definition}
+We show that $\chi_w$ encapsulates the relative position of the two levels
+in order to simplify how we find a lattice-continuous curve.
+\begin{theorem}[Continuity Reduction]\label{thm:reduction-intro}
+A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
+states $\chi_w$ satisifes the algebraic constraints:
+\begin{align}
+ \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\\
+ (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}
+\end{align}
+\end{theorem}
+
+Knowing the conditions required for a Hilbert curve does not mean that such a
+curve exists for all cyclic binary Gray codes, but we show that, given Hilbert
+boundary conditions, it does.
+\begin{theorem}[General Existence]\label{thm:existence-intro}
+For any cyclic binary Gray code, there exists a sequence of mismatch states
+satisfying the constraints of Theorem~\ref{thm:reduction} and the boundary
+conditions of Eq.~\ref{eq:mismatch-boundary-conditions}.  As a result,
+a lattice-continuous Hilbert curve exists for every binary Gray code.
+\end{theorem}
+
+Those theorems help us clarify a very nice extension to the usual Hilbert
+curve on hypercubes. A weakness of Hilbert curves is that they don't work 
+for lattice of all extents, and that is mitigated by Hamilton and Rao Chaplin's
+definition of compact Hilbert indices. That definition doesn't always produce
+lattice-continuous curves, but we show that it is always possible to reuse
+the path of a Hilbert curve in a hypercube using any cyclic binary Gray code
+to make a Hilbert curve for unequal power-of-two extents.
+\begin{lemma}[Reuse of Equal-dimension Hilbert Curves]
+If a set of transforms $\mu_w$ defines a path for an equal-dimension Hilbert
+curve, then it defines a family of paths for unequal dimensions of defined by
+a block affine transformation.
+\begin{equation}
+  \mu_w^{\text{big}} = \kappa \mu_w^{\text{small}}\kappa^+ + Z(\mathbf{I}-\kappa\kappa^+)
+  \label{eq:transformed-curve-intro}
+\end{equation}
+The matrix $\kappa$ embeds the parent $k$-dimensional space in the child $K$-dimensional
+space, $\kappa^+$ is a left inverse of $\kappa$, and $Z$ is an affine transform.
+\end{lemma}
+
+
+
+There is now a pipeline.
+
+Construction
 \begin{itemize}
-  \item Reduce construction of a Hilbert curve to concrete solution of a
-      graph problem in a lattice with $4^n$ points. This simplifies the problem while
-      retaining an $n$-dimensional approach from the start.
-  \item Introduce a mismatch variable, which is isomorphic to the graph
-    problem that defines lattice-continuous curves. The reduced problem space
-    turns reasoning about geometry into rule-based traversals on hypercubes.
-  \item Give a dynamic program to construct valid orientation tables so that
-      it is possible to generate new Hilbert curves quickly for any Hamiltonian Gray code.
-  \item Introduce algorithms for encoding and decoding that unify Hilbert
-      curve construction in equal and unequal dimensions.
-  \item Introduce an algorithm for the next point along a Hilbert curve
-      with $\mathcal{O}(n)$ per point complexity amortized over the whole domain.
+  \item one valid for all
+  \item closed forms for BRGC
+  \item dynamic program
 \end{itemize}
+Complete exploration of small dimensions. Multiplicity of closed forms for large dimensions.
 
-\subsection{Organization}
+\subsection{Technical Overview}\label{sec:technical-overview}
 
-Sections~\ref{sec:related-work}--\ref{sec:unequal-side-lengths} are the theoretical
-underpinnings of the later sections.
-After related work and preliminaries, we make in Sec.~\ref{sec:two-level-construction}
-an inductive kernel, not from a two-dimensional
-Hilbert curve but from two levels of a Hilbert curve in $k$ dimensions. That allows us
-to define the isomorphism between paths through a Gray code an a constrained walk on
-a hypercube in Sec.~\ref{sec:mismatch}. Given the multiplicity of possible paths,
-we can make a saturation argument for the existence of a path through any Gray code
-in Sec.~\ref{sec:existence}. The next section completes that argument using induction.
-Given the machinery preceding, Sec.~\ref{sec:unequal-side-lengths} can walk quickly through
-modifications of the existence proofs. Practitioners looking to implement algorithms
-can skip to Sec.~\ref{sec:automated-generation} and Sec.~\ref{sec:construction} where
-we describe algorithms to create paths through Gray codes and, finally, encode and decode
-them.
+\subsubsection{Hilbert curve constraints}
 
-\section{Related Work}\label{sec:related-work}
+Because Hilbert curves are used for optimization of code, they have attracted bit-shifting wizardry~\citep{butz2006alternative,hamilton2006compact}. That wizardry can be disconnected from the surety of group-theoretic arguments~\citep{alber2000multidimensional,bradley2022behaviour}. This work lifts the abstraction of bit-shifting by using the space $\mathbb{F}_2^n$ which is equipped with an addition and a multiplication, but we need only the addition (an \textsc{xor}). This space will let the text speak clearly about automorphisms, but it also introduces a challenge when we move from the hypercube to lattices of extent greater than $\{0,1\}^n$. We address that challenge by using an embedding operator. The goal is to advance proofs with mechanical rules that lead us to efficient algorithms.
 
-This work relies first on our understanding of binary Gray codes, from Rubin's early work~\cite{rubin1974search}
-to Knuth's treatise~\cite{knuth2004art} which emphasized the importance of the direction
-of movement from vertex to vertex. While Haverkort explored Gray codes that aren't Hamiltonian cyclic,
-such as the monotone Gray code~\cite{bos2015hyperorthogonal}, they are not considered here.
+A short section restates the gluing constraints of child hypercubes in $\mathbb{F}_2^n$. This is in the spirit of \citet{alber2000multidimensional} who assume a lattice-continuous orientation table exists before proving its symmetries. The goal is to present the mismatch variable.
 
-The group theoretic understanding of Hilbert curves was improved considerably by
-Alber and Niedermeier's analysis of symmetries and use of generating elements~\cite{alber2000multidimensional}.
-This work assumes the existence of a path through a Gray code, called an ``indexing,''
-and constructs recursive, lattice-continuous Hilbert curves from generators of an indexing.
-This paper focuses on the existence and construction of those indexings, given a Gray code.
+An orientation table relates a parent Gray code with a child Gray code. Each Gray code is a vertex on a hypercube in $n$-dimensions. The central insight is that gluing a curve around one turn of a parent Gray code or another shouldn't depend on which corner of the hypercube it is. What should matter is how the child hypercube vertex relates to the parent hypercube vertex. There is only one operator in $\mathbf{F}_2^n$ with which to relate two variables, so this defines the \emph{mismatch} between the parent and child in Eq.~\ref{eq:mismatch}.
 
-Using a similar group-theoretic approach, Bradley and Jahn developed a 
-mixed-radix Hilbert curve with indices that are not powers of two~\cite{bradley2022behaviour}.
-They use the solid theoretical basis to implement an on-demand adaptive
-refinement of the Hilbert curve that enables finer detail in the places where there
-are more points. This work adds to that toolkit by creating Hilbert curves
-with unequal dimensions that remain lattice continuous. It also expands
-on their use of the \brgc by defining curves for multiple Gray codes, which should
-allow for further problem-dependent optimization of locality.
+That mismatch reduces the graph problem for finding orientation tables to a constrained walk on a hypercube. Because that reduces the state space for the problem of finding orientation tables, it also clarifies how to make explicit constructions. It is the main tool for the rest of the article.
 
-The modern approach to locality of data access using Hilbert curves is the exploration by
-Franco et al.~\cite{franco2018alternative,franco2025pareto}. They statistically sample from
-all possible Hilbert curves based on the binary-reflected Gray code (\brgc). Their work highlights
-how important it is to be able to generate from the full space of curves,
-and this paper expands on that space of curves. There is still need to support broader
-classes of Hilbert curves using table generation to overcome the difficulty
-of making Hilbert curves that aren't the \brgc~\cite{kamata1997address}.
+\subsubsection{Existence for all Gray codes in \textit{N} dimensions}
 
-There is a body of work on the computation of Hilbert curves, starting with Butz's explanation
-of bit planes~\cite{butz2006alternative}. Lawder's thesis clarified the algorithm as a descent
-through levels of the bit planes, accumulating rotations~\cite{lawder2000calculation}. It became
-the basis for most modern implementations that maps a point to a Hilbert index or a Hilbert
-index to a point.
+The existence argument uses induction. Rather than build from one dimension to another, it builds from smaller extent to larger extent. The trivial base case is a Gray code on the hypercube. The next is a two-level lattice with extent $\{0,1,2,3\}^n$. This is where the embedding operator is important to understand how movement through the lattice with extent affects vertex location in parent and child hypercubes. The final step of the induction extends the rotation of a hypercube to the rotation of lattice of finite extent so that the same orientation table from the two-level lattice can apply to a multi-level lattice.
 
-There are variations on those two maps. Butz also defined a mapping from a floating-point
-value to a Hilbert point by using the bit representation of the float as an integer point~\cite{butz2006alternative}. The most current usage of this technique is exhibited by the \textsc{cgal}
-project which sorts points using a short-circuited comparison operator~\cite{cgal:dd-ss-26a}.
+If we want to discuss the space of all cyclic binary Gray codes, there isn't a lot of structure besides hyperorthogonal group symmetry. Fortunately, there are a lot of curves available in dimensions three and above~\citep{alber2000multidimensional,haverkort2016many}. This enables a saturation-style argument whereby an explicit construction, that depends on the particular Gray code, will always satisfy adjacency constraints as expressed by the mismatch variable.
 
-There are also computational variants of Hilbert calculations that focus on how to calculate the
-next map for a neighboring point or a neighboring index.
-The SFCGen paper cites a website from Doug Moore for incremental calculation of points~\cite{jin2005sfcgen}.
-There is also a Lindenmayer system approach that looks at all of the maps you can think of,
-citing them as $\mathcal{O}(\log n)$ in the dimension of the curve~\cite{lunnon2013hilbert}.
-Bartholdi and Goldsman discuss finding predecessors and successors discuss neighbor-finding
-through vertex labeling~\cite{bartholdi2001vertex}, and Chen et al discuss next indices for a 2D variant
-of the Hilbert curve~\cite{chen2007new}, but this presentation gives an explicit stack-based
-approach to streaming through neighboring Hilbert indices or, later in the section, neighboring points.
+\subsubsection{Unequal extents}
 
-It is often the case that the domain of interest is not square or not a hypercube.
-The simplest solution is to use a subset of a Hilbert curve that is a hypercube, but this
-can cause index representations to be much larger, and it forgoes lattice continuity within
-the desired domain. Hamilton and Rao-Chaplin present a technique, based on Lawder's presentation,
-that packs the bits of a Hilbert index into a minimal representation for a hyperrectangle
-where sides are powers of two~\cite{hamilton2006compact,hamilton2008compact}. This packing
-isn't lattice continuous in most cases, as shown in Fig.~\ref{fig:discontinuity-example}.
+Two assumptions make the argument for a continuous curve in unequal extents look trivial compared to the work of \citet{hamilton2008compact}. One is an early decision to rotate all cyclic binary Gray codes so that the entry is at the origin and exit along $\mathbf{e}_0$. This removes from the problem a variable that is easy to confuse but easy to add into code later if needed. The other is the use of prefix embedding which orders axes from largest to smallest. Other embeddings would work but create bookkeeping.
 
-The successes of Hamilton's papers motivated the investigations below.
-Their definition of active axes and ability to discover a closed-form for a set
-of transforms that define a path through the \brgc (at least for
-equal axes) suggested that further study of the problem's symmetries could clarify
-how to construct a lattice-continuous version. We find that it is not the
-symmetries of the \brgc that guarantee a Hilbert curve but the symmetries of
-the unit hypercube.
+There is one subtlety in the argument for unequal extents.
 
 
 \section{Preliminaries}\label{sec:preliminaries}
@@ -672,10 +664,12 @@ This suggests introducing a state that measures how the local entry corner sits
 relative to the position of its parent cube.
 
 \begin{definition}[Mismatch state]
-For each child index $w$, define the \emph{mismatch} \(\chi_w\in V_n\) by
+For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
 \begin{equation}\label{eq:mismatch}
-  \chi_w = h_w \vplus u_w.
+  \chi_w = h_w \vplus u_w
 \end{equation}
+where $h_w\in \mathbb{F}_2^n$ is the index of the parent cube in and
+$u_w\in \mathbb{F}_2^n$ is the entrance corner in the child cube.
 \end{definition}
 
 The mismatch $\chi_w$ is a $n$-bit face code. The $i$-th bit is $1$ when the entry corner of
@@ -1111,9 +1105,10 @@ efficient for high-dimensional, random constructions if needed.
 
 \subsection{Hub State Hilbert Curve}
 
-This path through the Gray code is a sequence of pairs $(u_w, a_w)$ for the entry and
-unit step. They will parametrize a cyclic affine transform, and this algorithm
-is $\mathcal{O}(n)$ so that it can be calculated on-the-fly from any Gray code
+The Hub state path through the Gray code is a sequence of pairs $(u_w, a_w)$ for the entry and
+unit step. The pairs will parametrize a cyclic affine transform.
+If we assume values in $V_n$ fit in a machine word, this algorithm
+is $\Theta(2^n)$ in execution time so that it can be calculated on-the-fly from any Gray code
 in any dimension without table storage.
 
 Sec.~\ref{sec:existence} constructed a Hilbert curve for every Gray code
@@ -1186,8 +1181,7 @@ algorithm that enables construction of Hilbert cuves with randomly-generated Gra
 
 Alg.~\ref{alg:hub-state} is a reference implementation of the general existence theorem. It makes
 a forward walk to the hub, a reverse walk from the exit to the hub, and a bridge that toggles a free axis to
-keep the hub reachable while obeying the seam constraint $(\chi_{w+1})_{d_w}=1$. The final step converts mismatch states into the child-entry and exit-direction tables via
-Eq.~\eqref{eq:mismatch-recovery}.
+keep the hub reachable while obeying the seam constraint $(\chi_{w+1})_{d_w}=1$. The final step converts mismatch states into the child-entry and exit-direction tables via Eq.~\eqref{eq:mismatch-recovery}.
 
 Bradley and Jahn defined families of Hilbert curves they call ``bubble'' and
 ``ring.'' Like Alg.~\ref{alg:hub-state}, they are prescriptions for
@@ -1260,6 +1254,8 @@ We can define the rotated ruler.
 r(t) \coloneqq \big(\operatorname{ctz}(t)+1\big)\bmod n.
 \label{eq:hub-bit-def}
 \end{equation}
+This is related to the step direction by Eq.~\ref{eq:rotated-step-axis} so that
+$r(t)=d_{t-1}$.
 Then we can use this to specify Hamilton's closed-form curve as a mismatch walk
 which minimally meets constratins on $\chi_w$.
 \begin{equation}\label{eq:hamilton-mismatch}
@@ -1312,6 +1308,117 @@ The resulting mismatch sequences differ for $n=3$.
 \end{equation}
 These are three distinct families of directed-edge tables for the same Gray code.
 
+\subsection{Alternative Closed Forms}
+                                                                               
+Hamilton's closed form is one corner of a larger family. The even-index                                                                                                 
+skeleton $\chi_{2m}=\mathbf{e}_{1}\vplus\mathbf{e}_{r(2m)}$ is shared by             
+every member; the degrees of freedom live at the interior odd indices.                                                                                                  
+                                                                                                                                                                        
+\begin{lemma}[Square face at odd indices]\label{lem:square-face}                                                                                                        
+For every interior odd index $w\in\{3,5,\dots,2^n-3\}$, the flanking
+even states $\chi_{w-1}$ and $\chi_{w+1}$ differ in exactly two non-hub
+coordinates, $r(w-1)$ and $r(w+1)$.
+\end{lemma}
+\begin{proof}
+Since $w$ is odd, exactly one of $w\pm 1$ is $\equiv 2\pmod{4}$
+(with $\operatorname{ctz}=1$) and the other is $\equiv 0\pmod{4}$
+(with $\operatorname{ctz}\ge 2$).  Hence $r(w-1)\neq r(w+1)$, and
+\[
+  \chi_{w-1}\vplus\chi_{w+1}
+  = \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)},
+\]
+which has Hamming weight two.
+\end{proof}
+
+Two vertices at distance two in $Q_n$ span a square face with exactly
+two common neighbors.  For the flanking pair above, the two common
+neighbors with the hub bit on are
+\begin{equation}\label{eq:square-corners}
+  \mathbf{e}_{1}
+  \qquad\text{and}\qquad
+  \mathbf{e}_{1}\vplus\mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}.
+\end{equation}
+Both are adjacent to $\chi_{w-1}$ and $\chi_{w+1}$ and both satisfy the
+face constraint $(\chi_w)_{d_{w-1}}=1$, since the hub bit is on in each
+case. So $\chi_w$ has exactly two valid choices: the hub corner
+$\mathbf{e}_1$ (Hamilton's choice) or the opposite corner.
+
+\begin{definition}[Toggle vector]\label{def:toggle}
+For each interior odd $w\in\{3,5,\dots,2^n-3\}$, define
+$\phi^{(w)}\in (V_n)^{2^n}$ by
+\[
+  \phi^{(w)}_j =
+  \begin{cases}
+    \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}, & j=w,\\
+    \mathbf{0}, & j\neq w.
+  \end{cases}
+\]
+\end{definition}
+
+\begin{theorem}[Affine family of \brgc\ curves]\label{thm:affine-family}
+Let $\chi^{H}$ denote Hamilton's mismatch walk,
+Eq.~\eqref{eq:hamilton-mismatch}.  For any choice of coefficients
+$\alpha_w\in\{0,1\}$ indexed by interior odd
+$w\in\{3,5,\dots,2^n-3\}$,
+\begin{equation}\label{eq:affine-family}
+  \chi^{(\alpha)}_j
+  = \chi^{H}_j \vplus
+    \bigoplus_{\substack{w\in\{3,5,\dots,2^n-3\}}} \alpha_w\,\phi^{(w)}_j
+\end{equation}
+is a valid mismatch walk satisfying
+Eq.~\eqref{eq:s-walk}--\eqref{eq:s-face} with the boundary conditions
+of Eq.~\eqref{eq:mismatch-boundary-conditions}.
+\end{theorem}
+
+\begin{proof}
+Toggle $\phi^{(w)}$ changes only position $w$ of the mismatch
+sequence, swapping $\chi_w$ between the two common neighbors of
+$\chi_{w-1}$ and $\chi_{w+1}$ identified in
+Eq.~\eqref{eq:square-corners}.  Because both neighbors satisfy the
+walk constraint (adjacency to both flanking even states) and the face
+constraint (hub bit on), validity is preserved.  Toggles at different
+odd indices have disjoint support, so they compose freely.
+\end{proof}
+
+The family has $2^{n-1}-2$ independent toggles, giving
+$2^{\,2^{n-1}-2}$ distinct curves.  Hamilton, Alternative~A, and
+Alternative~B are the special cases
+\begin{equation}\label{eq:toggle-patterns}
+\begin{aligned}
+  \text{Hamilton:}\quad & \alpha_w = 0 \text{ for all } w,\\
+  \text{Alt~A:}\quad & \alpha_w = 1 \text{ for all } w,\\
+  \text{Alt~B:}\quad & \alpha_w = [w\equiv 3\pmod{4}].
+\end{aligned}
+\end{equation}
+Their mismatch sequences coincide for $n=2$ and diverge for $n\ge 3$.
+For $n=3$ the two interior odd indices $w\in\{3,5\}$ give four curves:
+\begin{equation}
+\begin{array}{rccl}
+(\alpha_3,\alpha_5)=(0,0) & \text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(1,1) & \text{Alt A:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 111,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(1,0) & \text{Alt B:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 010,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(0,1) & \text{Alt C:}    && 000,\ 010,\ 110,\ 010,\ 011,\ 111,\ 110,\ 010.
+\end{array}
+\label{eq:mismatch-sequences2}
+\end{equation}
+
+\begin{remark}
+This family does not exhaust all valid \brgc\ curves.  The full
+solution count for $n=4$ is $5733$, which is not a power of two, so
+the complete solution set is not an affine subspace.  The additional
+solutions arise from non-minimal even-index skeletons where
+$\chi_{2m}$ carries more than one spoke bit beyond $\mathbf{e}_1$.
+\end{remark}
+
+\begin{remark}
+The affine parametrization is valuable in high dimensions where
+exhaustive search via Alg.~\ref{alg:hub-state} is impractical.  At
+$n=10$ the family contains $2^{510}$ closed-form curves.  Each is
+specified by a bit vector $\alpha$ and evaluated in $\mathcal{O}(1)$
+per mismatch state, enabling sampling-based comparison of locality
+without search.
+\end{remark}
+
 \section{Construction}\label{sec:construction}
 
 
@@ -1322,10 +1429,12 @@ to level $s=1$. The state at each level is defined by the
 current bit plane and the transform $\mu_w$. We could extract bits
 at each level, but Alg.~\ref{alg:scatter-points} extracts all bit
 planes at once. This is a bit-matrix transpose algorithm.
-The number of operations in this algorithm is
-$m_{\text{max}}n$, where $m_{\text{max}}$ is $\log_2$ of the largest extent and
+The number of operations in this algorithm, assuming each $V_n$ fits in a machine word, is
+$\Theta(\sum_{i=0}^{n-1}m_i)$, where $m_i$ is $\log_2$ of the extent and
 $n$ is the dimension. In practice, this would use divide-and-conquer
 to reduce operation count~\cite{lin2013bit,eklundh2006fast}.
+The algorithm to gather points, Alg.~\ref{alg:gather-points}, swaps the roles
+of $p_i$ and $b_s$ but is the same in all other aspects.
 
 In practice, the encoding and decoding algorithms will choose cyclic affine
 transformations for the paths $\mu_w$, and we will denote them $\mu_k(w)$
@@ -1362,8 +1471,14 @@ work in $k$ dimensions, but those $k$-dimensional transforms use
 We can decompose the inner loop into three cyclic affine transforms (because
 even the Hilbert index update can be expressed as a rotation and addition),
 and computation of the Gray rank, which may be a table lookup or
-the \brgc, which requires three integer operations. In all, an encoding
-should require about $20m_{\text{max}}$ integer operations.
+the \brgc, which requires three integer operations.
+
+The order of the encoding loop has two parts, the scatter and the body
+of the loop. The body of the loop is $\mathcal{O}(1)$ repeated $m_{\text{max}}$
+times. For smaller dimensions, the constant-factor operations in the body of the loop will dominate.
+For larger dimensions, the $\Theta(\sum_{i=0}^{n-1}m_i)$ of the scatter
+will dominate. It is also common to use a multi-word Hilbert index, in which
+case shifting the values in the index require an operation per word.
 
 We aren't trying to optimize the functions here, as was done in
 Jia et al which groups operations for several levels~\cite{jia2025efficient} and Chen et al.
@@ -1375,6 +1490,9 @@ with $b'_s=G(w_s)$. Convert that to the local coordinates with the current
 affine transformation, $\pi$,
 and scatter the resulting coordinate in $V_k$ into the $s-1$ bit of the
 point coordinates. Finally, update the transform state for the level below.
+
+The order of the decoding loop has two parts, the body of the loop and the
+gather to points. The order of both matches that of the encoding loop.
 
 \begin{algorithm}
 \caption{Scatter Points to Bit Planes}
@@ -1390,11 +1508,33 @@ point coordinates. Finally, update the transform state for the level below.
   \While{$k_s > 0 \textbf{ and } m[k_s-1] \le s$} \Comment{Check against bit index $s$, not $b$}
     \State $k_s \gets k_s- 1$
   \EndWhile
-  \For{$i=0 \textbf{to} k_s-1$}
+  \For{$i=0 \textbf{ to } k_s-1$}
     \State $b[s] \gets b[s] \; | \; (((p[i] \gg s) \;\& \; 1) \ll i)$ \Comment{Shift bit to position $i$}
   \EndFor
 \EndFor
 \State \Return b
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Gather Bit Planes to Points}                                                                                           
+\label{alg:gather-points}                                                            
+\begin{algorithmic}[1]
+\Require Bit-plane array $b$ of size $s_{\text{max}}$.
+\Require Dimension $n$.
+\Require Dimension extents, $\mathbf{m}$, sorted non-increasing.
+\State $s_{\text{max}} \gets m[0]$
+\State $k_s \gets n$
+\State $p \gets \text{array of size } n \text{ initialized to } 0$ \Comment{Initialize output coordinates.}
+\For{$s \gets 0$ \textbf{ to } $s_{\text{max}}-1$}
+  \While{$k_s > 0 \textbf{ and } m[k_s-1] \le s$} \Comment{Same axis-dropping logic as Scatter}
+    \State $k_s \gets k_s - 1$
+  \EndWhile
+  \For{$i = 0$ \textbf{ to } $k_s-1$}
+    \State $p[i] \gets p[i] \; | \; (((b[s] \gg i) \;\& \; 1) \ll s)$ \Comment{Shift bit to position $s$}
+  \EndFor
+\EndFor
+\State \Return $p$
 \end{algorithmic}
 \end{algorithm}
 
@@ -1458,11 +1598,10 @@ point coordinates. Finally, update the transform state for the level below.
 
 \subsection{Next index}\label{sec:next-index}
 
-It is valuable to be able to map a whole domain $P_k(\mathbf{m})$
+It is common to map a whole domain $P_k(\mathbf{m})$
 to its Hilbert indices. Given the recursive structure of the Hilbert curve,
 iterating through indices greatly reduces the total amount
 of computation compared to computing each index separately.
-
 
 We could picture the calculation of all points in $P_k(\mathbf{m})$ as a nested
 for-loop where the top loop is over the highest level and the most inner loop
@@ -1471,18 +1610,34 @@ Alg.~\ref{alg:hilbert-stack} treats the nested levels of the index-to-point
 decoding as a stack of transforms. It moves up the stack each time a level completes,
 reusing computatons from all higher levels.
 
-If each level had $2^k$ elements, and there were $m$ levels, then the total
+If each level had $2^n$ elements, and there were $m$ levels, then the total
 number of levels computed is a geometric sum.
 \begin{equation}
-  \sum_{i=0}^{m}(2^k)^i = \frac{2^{k(m+1)}-1}{2^k-1}
+  \sum_{i=0}^{m}(2^n)^i = \frac{2^{n(m+1)}-1}{2^n-1}
 \end{equation}
-This would compute $2^{km}$ points.
+This would compute $2^{nm}$ points.
 \begin{equation}
-  \text{levels per point} = \frac{2^{k(m+1)}-1}{2^{km}(2^k-1)}=\frac{2^k-2^{-km}}{2^k-1}\approx \frac{2^k}{2^k-1}=1+\frac{1}{2^k-1}
+  \text{levels per point} = \frac{2^{n(m+1)}-1}{2^{nm}(2^n-1)}=\frac{2^n-2^{-nm}}{2^n-1}\approx \frac{2^n}{2^n-1}=1+\frac{1}{2^n-1}
 \end{equation}
 The most expensive part of the calculation is reconstructing points before
 emitting them.
 
+Compare the Scatter-Delta algorithm~\ref{alg:scatter-delta} with the Gather algorithm.
+Where Gather uses an or-equals, scatter uses xor-exals. Where gather sets all axes,
+the Scatter-Delta acts only on axes where the $\Delta$ bit is set.
+
+\begin{algorithm}            
+\caption{Scatter-Delta}
+\label{alg:scatter-delta}                                                                                                
+\begin{algorithmic}[1]
+\Require Point coordinates $p$, active count $k$, level $s$, delta plane $\Delta b$.                            
+\For{$j = 0$ \textbf{ to } $k-1$}                                                    
+  \If{$((\Delta b \gg j) \;\&\; 1) \neq 0$}
+    \State $p[j] \gets p[j] \oplus (1 \ll (s-1))$ \Comment{Toggle bit $s-1$ of active axis $j$}
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
 
 \begin{algorithm}
 \caption{Sequential Hilbert Enumeration (Stack-Based)}
@@ -1527,7 +1682,7 @@ emitting them.
         \State $b_{\text{new}} \gets \pi_s(v)$ \Comment{Orient to parent frame}
         
         \State $\Delta b \gets b_{\text{new}} \oplus b_s$ \Comment{Calculate XOR difference}
-        \State $p \gets p \oplus \text{Gather}(\Delta b, \mathbf{m})$ \Comment{Differential update of coordinates}
+        \State $p \gets \text{Scatter-Delta}(p, k, s\Delta b)$ \Comment{Differential update of coordinates}
         
         \State $b_s \gets b_{\text{new}}$ \Comment{Update stored bit-plane}
         \State $\pi_{s-1} \gets \mu_k(w_s) \circ \pi_s$ \Comment{Update child orientation}
@@ -1548,7 +1703,7 @@ If we were to stream through all points in $P_k(\mathbf{m})$ in a simple
 for-loop over axes, the average number of bits that would change with each
 increment is approximately two~\cite{cormen2009a}.
 \begin{equation}
-\frac{2^{M+1}-2-M}{2^M-1}=2-\frac{M}{2^M-1}\approx 2
+\frac{2^{nm+1}-2-nm}{2^{nm}-1}=2-\frac{nm}{2^{nm}-1}\approx 2
 \end{equation}
 This doubles the cost of calculating transforms for the streaming index algorithm,
 but most of the expense lies in reconstructing the Hilbert index from bit planes.
