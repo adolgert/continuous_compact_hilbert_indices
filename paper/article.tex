@@ -198,60 +198,28 @@ Lastly, if we want to understand gluing of curves, we might look at the work of 
 Is there always a lattice-continuous solution for a Hilbert curve in a domain that has unequal, power-of-two extents?
 \end{question}
 
-
-\begin{figure}[htbp]
-\begin{center}
-\begin{tikzpicture}[scale=1.2]
-    \draw[step=1, gray, very thin] (0,0) grid (4,2);
-    % A valid Hilbert-like path
-    \draw[thick, blue, ->]
-        (0.5,0.5) -- (1.5,0.5) -- (1.5,1.5) -- (0.5,1.5);
-    \draw[thick, blue, ->]
-        (2.5,0.5) -- (3.5,0.5) -- (3.5,1.5) -- (2.5,1.5);
-    \draw[thick, orange, ->]
-        (0.5,1.5) -- (2.5,0.5);
-    \foreach \x/\y/\n in {0.5/0.5/0, 1.5/0.5/1, 1.5/1.5/2, 0.5/1.5/3,
-                          2.5/0.5/4, 3.5/0.5/5, 3.5/1.5/6, 2.5/1.5/7} {
-        \node at (\x,\y) [circle, fill=blue!20, inner sep=2pt] {\tiny \n};
-    }
-    \node at (2, -0.5) {Compact Hilbert Indices for a $4 \times 2$ grid};
-\end{tikzpicture}
-\end{center}
-\begin{center}
-\begin{tikzpicture}[scale=1.2]
-    \draw[step=1, gray, very thin] (0,0) grid (4,2);
-    % A valid Hilbert-like path
-    \draw[thick, blue, ->]
-        (0.5,0.5) -- (0.5,1.5) -- (1.5,1.5) -- (1.5,0.5) --
-        (2.5,0.5) -- (2.5,1.5) -- (3.5,1.5) -- (3.5,0.5);
-    \foreach \x/\y/\n in {0.5/0.5/0, 0.5/1.5/1, 1.5/1.5/2, 1.5/0.5/3,
-                          2.5/0.5/4, 2.5/1.5/5, 3.5/1.5/6, 3.5/0.5/7} {
-        \node at (\x,\y) [circle, fill=blue!20, inner sep=2pt] {\tiny \n};
-    }
-    \node at (2, -0.5) {A valid path through a $4 \times 2$ grid};
-\end{tikzpicture}
-\end{center}
-\caption{The simplest Hilbert curve for which the compact Hilbert indices algorithm~\cite{hamilton2008compact}
-produces a discontinuous result and its lattice-continuous counterpart from this work.\label{fig:discontinuity-example}}
-\end{figure}
-
+\input{fourbytwo}
 
 \subsection{Our Results}
 
-We answer question~\ref{ques:parity} in the positive by looking closely at the
-two-level Hilbert curve in $n$ dimensions, which \citet{alber2000multidimensional}
-identified as defining a Hilbert curve for all levels. Focus on the relative position
-of the curve in the parent level and the entrance to the hypercube in the child level.
+Our main focus is the gluing problem, and \citet{alber2000multidimensional} showed we can understand it by looking at the interaction between a parent and child hypercubes. A Gray code on the parent cube defines an index $w$ such that
+neighboring children are consecutive in $w$. Each child has an entrance vertex $u_w\in V_n$, and exit vertex, $v_w\in V_n$, and a direction, $a_w=u_w\vplus v_w$ from entrance to exit. The gluing problem amounts to finding a $v_w$ adjacent
+to $u_{w+1}$.
+
+We could use graph search to find all possible child entries and exits consistent
+with the order of a Gray code, but, instead, encapsulate the relative position
+of the parent and child into a single state.
+
 \begin{definition}[Mismatch state]
 For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
 \begin{equation}\label{eq:mismatch-intro}
   \chi_w = h_w \vplus u_w
 \end{equation}
-where $h_w\in \mathbb{F}_2^n$ is the index of the parent cube in and
-$u_w\in \mathbb{F}_2^n$ is the entrance corner in the child cube.
+where $h_w\in V_n$ is the index of the parent cube in and
+$u_w\in V_n$ is the entrance corner in the child cube.
 \end{definition}
-We show that $\chi_w$ encapsulates the relative position of the two levels
-in order to simplify how we find a lattice-continuous curve.
+By looking at the relative position of a child cube within its parent,
+we turn graph search into a constrained walk on a hypercube.
 \begin{theorem}[Continuity Reduction]\label{thm:reduction-intro}
 A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
 states $\chi_w$ satisifes the algebraic constraints:
@@ -261,9 +229,9 @@ states $\chi_w$ satisifes the algebraic constraints:
 \end{align}
 \end{theorem}
 
-Knowing the conditions required for a Hilbert curve does not mean that such a
-curve exists for all cyclic binary Gray codes, but we show that, given Hilbert
-boundary conditions, it does.
+Because the mismatch variable reduces the gluing problem to a constrained walk,
+it becomes possible to prove the broader existence of Hilbert curves.
+
 \begin{theorem}[General Existence]\label{thm:existence-intro}
 For any cyclic binary Gray code, there exists a sequence of mismatch states
 satisfying the constraints of Theorem~\ref{thm:reduction} and the boundary
