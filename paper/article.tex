@@ -171,28 +171,29 @@ $\mathcal{O}(n)$ amortized time per point over the full domain.
 Space-filling curves provide a locality-preserving mapping between multidimensional
 space and a linear index. The analysis of these curves attracts a broad range
 of disciplines, from group theory~\cite{alber1998multi,cannon2007group} and
-combinatorics~\cite{dvovrak2007hamiltonian} to tensor products~\citep{chen2010novel}, Lindenmayer theory~\cite{lunnon2013hilbert}, and automata~\cite{bader2012space}.
-They have applications in database indexing,
-high-performance computing, and now artificial intelligence. (XXX add citations)
+combinatorics~\cite{dvovrak2007hamiltonian} to tensor products~\citep{chen2010novel}, Lindenmayer theory~\cite{lunnon2013hilbert}, and automata~\cite{bader2012space}. For applications such as cache-oblivious algorithms, the Hilbert
+curve is an option along with the Peano curve, Morton curve, and others.
+It becomes particularly useful when applications use domains of power-of-two
+extent where adjacency of consecutive indices is required, such as computational fluid dynamics~\citep{wang2019semi}, nearest-neighbor finding~\citep{chen2011all},
+and database indexing~\citep{alber1998multi,lawder2001querying}.
 
 % This is about the orientation table.
-\cite{alber2000multidimensional} show a Hilbert curve is defined by a cyclic, binary Gray code and a table of orientations for child cyclic, binary Gray codes. For dimensions greater than two, there are many orientation tables for a particular Gray code, and different Gray codes have different sets of orientation tables.
+\citet{alber2000multidimensional} show a Hilbert curve is defined by two components, a cyclic binary Gray code and a table of orientations for child cyclic, binary Gray codes. Together these generate a bijection between a hyperrectangle of finite extent and the natural numbers. The orientations must be chosen such that the exit point from one child hypercube is adjacent to the entry point of the next child cube in order to glue together the Hilbert curve.
 
-This article studies the existence and generation of orientation tables, which we sometimes call that path through the child hypercubes. We show that the set of allowed tables can be reduced to a walk in a space that relates a parent binary hypercube to a child binary hypercube, which we call a \emph{mismatch variable}. That mismatch variable will help us understand the two main classes of Hilbert curves, those that use binary reflected Gray codes (\brgc), and those that do not.
+Hypercubes live in a space $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ where exclusive-or ($\vplus)$ represents translation across vertices and a binary-and represents a constraint. This article will use that space to discuss both Gray codes and the orientations of child hypercubes.
 
-Most work on Hilbert curves uses the \brgc as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions associated with simulation and indexing problems. (XXX cite) While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function.
-The most recent advancement is the work of \citet{bradley2022behaviour} who created an $\mathcal{O}(2^n)$ algorithm to generate orientation tables they call ``bubble'' and ``ring.'' These tables are based on an understanding of the degrees of freedom that the \brgc ruler function permits the path through the child hypercubes.
-
-For Gray codes that are not the \brgc, we follow \citet{alber2000multidimensional} in considering only cyclic binary Gray codes. The standard practice is to create an $n$-dimensional lattice of size $\{0,1,2,3\}^n$ and solve for paths that obey continuity conditions between child hypercubes. This works until the tables become too large for the given application. If we want to look for a geometric understanding of paths for arbitrary Gray codes, they might come from early observations that the entry point of each subcube will retain the even or odd parity of the initial boundary condition~\citep{lawder2000calculation,butz2006alternative}. That observations raises questions about how parity might help simplify construction of orientation paths.
-
+Most work on Hilbert curves uses the \brgc as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions associated with simulation and indexing problems. While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function. While the bit-shifting
+approach of these papers guaranteed computational efficiency, it didn't provide tools for finding and constructing the gluing path for Gray codes other than the one closed-form \brgc path. Explorations of the locality of alternative Hilbert curves use graph search as a result~\citep{franco2018alternative}.
 \begin{question}\label{ques:parity}
 Can we expand the on the parity observations of Butz and Lawder to find a way to construct orientation tables instead of searching for them with graph search?
 \end{question}
-The central question isn't construction, it's whether, for all Gray codes, an orientation table exists.
+
+The most recent advancement on the theory of Hilbert curves is the work of \citet{bradley2022behaviour} who created a visualization tool that adaptively refines a Hilbert curve based on point density and supports interleaving of layers with cyclic curves of non-power-of-two extent. They also showed an $\mathcal{O}(2^n)$ algorithm to generate orientation tables they call ``bubble'' and ``ring.'' This impressive work remains tied to the \brgc. It raises the question of whether there are algorithms of similar order for other Gray codes, or indeed always a Hilbert curve for any binary cyclic Gray code.
 \begin{question}\label{ques:existence-all-gray}
 Does there always exist an orientation table that will create a lattice-continous Hilbert curve given \emph{any} cyclic binary Gray code?
 \end{question}
-As a corollary to that, we might look at the work of \citet{hamilton2006compact} on Hilbert curves for domains with unequal, power-of-two extents. That work provides an algorithm that is lattice-continuous for \emph{some} domains with unequal extent but not all, and it implies that the existing solutions rely on the symmetry of the \brgc.
+
+Lastly, if we want to understand gluing of curves, we might look at the work of \citet{hamilton2006compact} on Hilbert curves for domains with unequal, power-of-two extents. That work provides an algorithm that is lattice-continuous for \emph{some} domains with unequal extent but not all, and it implies that the existing solutions rely on the symmetry of the \brgc.
 \begin{question}\label{ques:unequal}
 Is there always a lattice-continuous solution for a Hilbert curve in a domain that has unequal, power-of-two extents?
 \end{question}
@@ -373,7 +374,7 @@ transformations.
 
 \begin{definition}[Lattice-continuous index]
   A bijection $H: P_n(\mathbf{m})\rightarrow \{0,1,\ldots,2^M-1\}$
-  between a \emph{point} in $P(\mathbf{m})$ and an \emph{index} in $\mathbb{Z}$
+  between a \emph{point} in $P_n(\mathbf{m})$ and an \emph{index} in $\mathbb{Z}$
   is \emph{lattice-continuous} if $||H^{-1}(t)-H^{-1}(t+1)||_1=1$
   for all $t\in\{0,1,\ldots,2^M-2\}$.
 \end{definition}
