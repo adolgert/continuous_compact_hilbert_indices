@@ -222,11 +222,13 @@ By looking at the relative position of a child cube within its parent,
 we turn graph search into a constrained walk on a hypercube.
 \begin{theorem}[Continuity Reduction]\label{thm:reduction-intro}
 A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
-states $\chi_w$ satisifes the algebraic constraints:
+states $\chi_w$ satisifes the algebraic constraints
 \begin{align}
  \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\\
  (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}
 \end{align}
+The variable $a_w$ is the direction from entrance to exit in the child cube,
+and $d_w=h_w\vplus h_{w+1}$ is the direction of the seam in the parent Gray code.
 \end{theorem}
 
 Because the mismatch variable reduces the gluing problem to a constrained walk,
@@ -239,60 +241,142 @@ conditions of Eq.~\ref{eq:mismatch-boundary-conditions}.  As a result,
 a lattice-continuous Hilbert curve exists for every binary Gray code.
 \end{theorem}
 
-Those theorems help us clarify a very nice extension to the usual Hilbert
-curve on hypercubes. A weakness of Hilbert curves is that they don't work 
-for lattice of all extents, and that is mitigated by Hamilton and Rao Chaplin's
-definition of compact Hilbert indices. That definition doesn't always produce
-lattice-continuous curves, but we show that it is always possible to reuse
-the path of a Hilbert curve in a hypercube using any cyclic binary Gray code
-to make a Hilbert curve for unequal power-of-two extents.
+Because the core mechanics of the Hilbert curve have been shown not
+to rely on the \brgc, it becomes possible to solve the more technically
+challenging problem of constructing curves with unequal, power-of-two
+side lengths.
 \begin{lemma}[Reuse of Equal-dimension Hilbert Curves]
-If a set of transforms $\mu_w$ defines a path for an equal-dimension Hilbert
+If a set of transforms $\mu_w=\{u_w,a_w\}$ defines a path for an equal-dimension Hilbert
 curve, then it defines a family of paths for unequal dimensions of defined by
 a block affine transformation.
 \begin{equation}
   \mu_w^{\text{big}} = \kappa \mu_w^{\text{small}}\kappa^+ + Z(\mathbf{I}-\kappa\kappa^+)
   \label{eq:transformed-curve-intro}
 \end{equation}
-The matrix $\kappa$ embeds the parent $k$-dimensional space in the child $K$-dimensional
-space, $\kappa^+$ is a left inverse of $\kappa$, and $Z$ is an affine transform.
+The matrix $\kappa$ embeds the smaller parent $k$-dimensional space in the larger child $K$-dimensional
+space, $\kappa^+$ is a left inverse of $\kappa$, and $Z$ is any affine transform.
 \end{lemma}
+Choosing to order larger axes before smaller ones creates a prefix embedding,
+greatly simplifying Eq.~\ref{eq:transformed-curve-intro} and the resulting
+algorithm.
 
-
-
-There is now a pipeline.
-
-Construction
+The resulting algorithms support the two main applications
+of Hilbert curves, those in higher dimensions that require closed-form
+expressions and those in lower dimensions where it is important to
+explore locality properties of different curves.
 \begin{itemize}
-  \item one valid for all
-  \item closed forms for BRGC
-  \item dynamic program
+  \item A valide gluing path generated in $\Theta(2^n)$ time for all binary cyclic Gray codes.
+  \item A family of closed form paths for the \brgc.
+  \item A dynamic program to generate paths in $\mathcal{O}(n4^n)$ time.
+  \item Encoding and decoding for equal or unequal extents in $\mathcal{O}(M)$
+      where $M$ is the sum number of bits in all points.
+  \item An iterator over neighboring points or indices with an amortized
+      time of $\mathcal{O}(m)$ per point.
 \end{itemize}
-Complete exploration of small dimensions. Multiplicity of closed forms for large dimensions.
+These produce a pipeline from generation of Gray code to construction of
+gluing path to Hilbert curve transformation.
 
 \subsection{Technical Overview}\label{sec:technical-overview}
 
 \subsubsection{Hilbert curve constraints}
 
-Because Hilbert curves are used for optimization of code, they have attracted bit-shifting wizardry~\citep{butz2006alternative,hamilton2006compact}. That wizardry can be disconnected from the surety of group-theoretic arguments~\citep{alber2000multidimensional,bradley2022behaviour}. This work lifts the abstraction of bit-shifting by using the space $\mathbb{F}_2^n$ which is equipped with an addition and a multiplication, but we need only the addition (an \textsc{xor}). This space will let the text speak clearly about automorphisms, but it also introduces a challenge when we move from the hypercube to lattices of extent greater than $\{0,1\}^n$. We address that challenge by using an embedding operator. The goal is to advance proofs with mechanical rules that lead us to efficient algorithms.
+This section tries to find a mathematical statement of the gluing path that
+will allow for work with operators rather than path-finding algorithms in graphs.
+Historically, advances in path construction have come by building intuition
+in two and three dimensions~\cite{butz2006alternative,haverkort2016many}.
+For work in higher dimensions, group theoretic approaches emphasized symmetries
+of known solutions~\citep{alber2000multidimensional}, and the success of
+bit-shifting wizardry relied on symmetries of the \brgc~\citep{hamilton2006compact},
+which indicates the problem's symmetry is the most useful approach in higher
+dimensions.
 
-A short section restates the gluing constraints of child hypercubes in $\mathbb{F}_2^n$. This is in the spirit of \citet{alber2000multidimensional} who assume a lattice-continuous orientation table exists before proving its symmetries. The goal is to present the mismatch variable.
+The \brgc is special because each dimension is constructed using a regular
+rule from the previous dimension~\cite{gilbert1958gray}. In order to consider
+Gray codes without that regular rule, the remaining symmetry is that of
+hypercube automorphisms, the ways to rotate and translate hypercubes. The usual representation of these is a vector of zeros and ones, $V_n\equiv \mathbb{F}_2^n$,
+but Hilbert curve adjacency depends on at least two hypercubes, a parent and
+a child, that form a lattice of finite extent.
 
-An orientation table relates a parent Gray code with a child Gray code. Each Gray code is a vertex on a hypercube in $n$-dimensions. The central insight is that gluing a curve around one turn of a parent Gray code or another shouldn't depend on which corner of the hypercube it is. What should matter is how the child hypercube vertex relates to the parent hypercube vertex. There is only one operator in $\mathbf{F}_2^n$ with which to relate two variables, so this defines the \emph{mismatch} between the parent and child in Eq.~\ref{eq:mismatch}.
+The solution is to write coordinates in the finite lattice as functions of
+the parent and child hypercubes while being explicit about embedding
+the binary hypercube, and its automorphisms, into the finite lattice.
+That embedding connects symmetry to curve construction algorithms.
 
-That mismatch reduces the graph problem for finding orientation tables to a constrained walk on a hypercube. Because that reduces the state space for the problem of finding orientation tables, it also clarifies how to make explicit constructions. It is the main tool for the rest of the article.
+By itself, embedding $V_n$ into a finite lattice enables mechanistic calculation
+of known gluing paths but doesn't simplify finding a gluing path.
+The gluing path has multiple steps. Start with a boundary condition entry,
+displace along a unit vector to an exit, displace along the Gray code direction
+to the next entry, and repeat.
+
+This section of the paper reduces those multiple steps to a single variable
+by focusing on the relationship between the parent hypercube orientation within
+the Gray code and the child hypercube orientation. In $V_n$, there is only
+one operator to relate orientations, the exclusive-or. We could relate the
+parent orientation with the child entry, the child exit, or some combination
+of these, but ther resulting space is the same, a constrained walk on the
+hypercube, Eq.~\ref{eq:mismatch}.
+Because that reduces the state space for the problem of finding orientation tables, it also clarifies how to make explicit constructions. It is the main tool for the rest of the article.
 
 \subsubsection{Existence for all Gray codes in \textit{N} dimensions}
 
-The existence argument uses induction. Rather than build from one dimension to another, it builds from smaller extent to larger extent. The trivial base case is a Gray code on the hypercube. The next is a two-level lattice with extent $\{0,1,2,3\}^n$. This is where the embedding operator is important to understand how movement through the lattice with extent affects vertex location in parent and child hypercubes. The final step of the induction extends the rotation of a hypercube to the rotation of lattice of finite extent so that the same orientation table from the two-level lattice can apply to a multi-level lattice.
+The mismatch variable reduces the state space to search for gluing paths,
+but each seam constraint depends on the direction of the next Gray code
+step, and when considering all cyclic binary Gray codes, there isn't
+much structure in those directions. This poses a challenge for showing that
+all Gray codes can be used to define Hilbert curves.
 
-If we want to discuss the space of all cyclic binary Gray codes, there isn't a lot of structure besides hyperorthogonal group symmetry. Fortunately, there are a lot of curves available in dimensions three and above~\citep{alber2000multidimensional,haverkort2016many}. This enables a saturation-style argument whereby an explicit construction, that depends on the particular Gray code, will always satisfy adjacency constraints as expressed by the mismatch variable.
+At the same time, it is well known that for the \brgc there are many Hilbert
+curves in higher dimensions~\citep{haverkort2016many,franco2018alternative}.
+The multiplicity of curves suggests a saturation-style argument. Find a part
+of the space of mismatch states that maximizes the allowed number of next
+states.
+Sec.~\ref{sec:existence} calls that state the \emph{hub state.} 
+
+The intuition behind the hub state is that when the mismatch variable is
+all ones, it correspondes to entering each child hypercube closer to the middle
+of the parent cube. This entry location offers the greatest number of allowed
+exit locations for any next step of the Gray code.
+
+Once the hub state is defined, the last step is to ensure solutions meet
+boundary conditions. Meeting the boundary condition at the end of a gluing
+path could be done with a gadget, but this work reverses the mismatch
+variable in order to walk from the end boundary condition so that the
+hub state remains central to the argument.
+
 
 \subsubsection{Unequal extents}
 
-Two assumptions make the argument for a continuous curve in unequal extents look trivial compared to the work of \citet{hamilton2008compact}. One is an early decision to rotate all cyclic binary Gray codes so that the entry is at the origin and exit along $\mathbf{e}_0$. This removes from the problem a variable that is easy to confuse but easy to add into code later if needed. The other is the use of prefix embedding which orders axes from largest to smallest. Other embeddings would work but create bookkeeping.
+Hamilton's work on compact Hilbert indices focuses, with each step of the argument,
+on closed-form computation of variables~\citep{hamilton2008compact}. Following
+this argument suggests ordering axes from smallest to largest and defining
+cyclic rotations that are offset by one. The work also refers to the symmetry
+of the \brgc without stating that it is required.
 
-There is one subtlety in the argument for unequal extents.
+The article takes preparatory steps to simplify
+Sec.~\ref{sec:unequal-side-lengths} on unequal extents. By stating early
+that extents are sorted from largest to smallest, it chooses a prefix embedding
+which means that the values of indices in a smaller space don't change when
+transformed to a larger space. By defining Gray codes as starting at the origin
+and ending along the 0-axis, it removes from discussion an offset rotation that
+is easily added later during implementation.
+
+With those simplifications and the explicit use of an embedding operator to
+place a parent Gray code into a larger dimension child hypercube space,
+it looks like a simple extension to create lattice-continuous compact Hilbert
+indices. There is another challenge here in the embedding.
+
+If the gluing path for $n$~dimensions is defined as a sequence of
+cyclic automorphisms of the child hypercubes, then the embedding of
+those cyclic automorphisms into $(n+1)$~dimensions is no longer a cyclic
+automorphism. It leaves one dimension unpermuted, which is less efficient
+to calculate.
+
+The solution to this problem is to recognize that, although cyclic automorphisms
+are used in group-theoretic treatments for their symmetries~\citep{alber2000multidimensional} and computationally for their efficiency,
+the gluing path constrains only the entry and exit vertices and any 
+transform that places these correctly will suffice. The embedding step
+for unequal axes can be applied to the entry and exit vertices from which
+a new cyclic automorphism is defined in the $(n+1)$~dimensional space.
 
 
 \section{Preliminaries}\label{sec:preliminaries}
