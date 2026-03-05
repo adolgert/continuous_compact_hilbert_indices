@@ -548,6 +548,8 @@ and the step axis for the \brgc uses the count-trailing-zeros function.
 d_w = \big(\operatorname{ctz}(w+1)+1\big)\bmod n.
 \label{eq:rotated-step-axis}
 \end{equation}
+This is an offset version of the ``ruler function.'' For even $w$,
+it is always one.
 
 
 \begin{table}
@@ -733,7 +735,7 @@ Once a mismatch walk $\chi_w$ is fixed, the original geometric data are recovere
 \begin{equation}
 u_w = h_w\vplus \chi_w,
 \qquad
-a_w = \text{the unique axis with } \chi_{w+1}=\chi_w\vplus \mathbf{e}_{a_w},
+\mathbf{e}_{a_w} = \chi_w\vplus \chi_{w+1},
 \label{eq:mismatch-recovery}
 \end{equation}
 and the corresponding orientations are a set of directed-edge-preserving $\mu_w$
@@ -1293,157 +1295,80 @@ but also for unequal axes, in order to explore solutions that
 include mismatch traversal in the space $V_K\setminus V_k$ where $k$ is the
 smaller dimension and $K$ the larger dimension.
 
-\subsection{Closed Forms for BRGC}
+\subsection{Closed Forms for the BRGC}
 
-In this section, we show that the mismatch variable reduces the discovery of
-closed-form paths for the \brgc to the additon of terms that stay within 
-a subspace that obeys constraints.
+The step direction for the \brgc has a known structure that comes from
+the ruler function, Eq.~\ref{eq:rotated-step-axis} \\
+\begin{tabular}{|c|*{16}{c|}}\hline
+$w$    & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+\hline
+$d_w$ & 1 & 2 & 1 & 3 & 1 & 2 & 1 & 4 & 1 &  2 &  1 &  3 &  1 &  2 &  1 & 4\\
+\hline
+\end{tabular} \\
+Every other step of the \brgc is along the 1-axis in the rotated
+frame used by this article. \citet{hamilton2008compact} used the ruler function and to define a closed-form equation for the gluing path of the \brgc.
+We expand on that in this section to generate a family of curves.
 
-For the \brgc, Eq.~\ref{eq:gray-code-axis} implies $d_w=1$ for every even $w$, so it is convenient to keep
-that bit on. The goal is to find a function that follows $d_w$ for the odd bits.
-The step $d_w$ is the well-known ruler function, here rotated by one so that the low bit becomes $e_1$.
-We can define the rotated ruler.
+Because every other step is along the 1-axis, let the first step
+of the mismatch variable be along that axis and then leave that bit set.
+It remains to ensure that all steps with higher bits are set at the
+appropriate values of $w$.
+
+Choose an odd $w$ interior to the path. The mismatch variables before
+and after the $w$ step have $d_w>1$.
 \begin{equation}
-r(t) \coloneqq \big(\operatorname{ctz}(t)+1\big)\bmod n.
-\label{eq:hub-bit-def}
+    (\chi_w-1)_{d_{w-2}}=1 \quad \text{and}\quad(\chi_w+1)_{d_{w}}=1
 \end{equation}
-This is related to the step direction by Eq.~\ref{eq:rotated-step-axis} so that
-$r(t)=d_{t-1}$.
-Then we can use this to specify Hamilton's closed-form curve as a mismatch walk
-which minimally meets constratins on $\chi_w$.
+The simplest form of the mismatch variable that obeys those constraints enables the 1-axis and the $d_{w-1}$ axis for all even $w$.
+\begin{equation}
+    \chi_w=\mathbf{e}_1\vplus \mathbf{e}_{d_{w-1}}\quad\text{$w$ even, $w>0$}
+    \label{eq:simple-even-mismatch}
+\end{equation}
+Those two mismatch variables are related by the adjacency constraint, Eq.~\ref{eq:s-walk}, applied twice.
+\begin{equation}
+  \chi_{w-1}\vplus \chi_{w+1} = \mathbf{e}_{a_{w-1}}\vplus \mathbf{e}_{a_w}
+\end{equation}
+Given Eq.~\ref{eq:simple-even-mismatch}, this relates $a_w$ and $d_w$.
+\begin{equation}
+  \mathbf{e}_{a_{w-1}}\vplus \mathbf{e}_{a_w} =
+  \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_{w}}
+\end{equation}
+The first solution to this equation corresponds to turning off the bit
+that was just turned on.
+\begin{equation}
+   \mathbf{e}_{a_{w-1}}=\mathbf{e}_{d_{w-2}}\quad\text{and}\quad
+   \mathbf{e}_{a_w} =\mathbf{e}_{d_{w}}
+\end{equation}
+Written in terms of the mismatch variable, this is Hamilton's gluing path.
 \begin{equation}\label{eq:hamilton-mismatch}
-\chi_0=\mathbf{0},\qquad
-\chi_w=
+\chi^H_0=\mathbf{0},\qquad
+\chi^H_w=
 \begin{cases}
 \mathbf{e}_{1}, & w\ \text{odd},\\[2pt]
-\mathbf{e}_{1} \vplus \mathbf{e}_{r(w)}, & w\ \text{even},\ w>0.
+\mathbf{e}_{1} \vplus \mathbf{e}_{d_{w-1}}, & w\ \text{even},\ w>0.
 \end{cases}
 \end{equation}
-The walk must start at $\chi_0=0$, and it is defined to end at $\chi_{2^n-1}=1$
-which meets the final boundary condition.
+Recall that, once $\chi_w$ is known, both $u_w$ and $a_w$ can be computed
+with Eq.~\ref{eq:mismatch-recovery}.
 
-Given the multiplicity of valid paths~\cite{haverkort2016many}, it is possible to construct a family of closed
-forms. Here are two that produce different paths in $n=3$.
-
-Alternative~A sets $\chi_0=\mathbf{0}$ and $\chi_1=\chi_{2^n-1}=\mathbf{e}_{1}$.
-For even $w>0$ set $\chi_w=\mathbf{e}_{1}\vplus \mathbf{e}_{r(w)}$ as before, but for interior odd $w$ set
+There is a second solution that reverses the order by turning on the next
+needed bit and then turning off the previous one.
 \begin{equation}
+   \mathbf{e}_{a_{w-1}}=\mathbf{e}_{d_{w}}\quad\text{and}\quad
+   \mathbf{e}_{a_w} =\mathbf{e}_{d_{w-2}}
+\end{equation}
+This creates an alternative path.
+\begin{equation}\label{eq:not-hamilton-mismatch}
 \chi_0=\mathbf{0},\qquad
 \chi_w=
 \begin{cases}
-\mathbf{e}_{1}\vplus \mathbf{e}_{r(w-1)}\vplus \mathbf{e}_{r(w+1)}, & w\ \text{odd},\\
-\mathbf{e}_{1} \vplus \mathbf{e}_{r(w)}, & w\ \text{even},\ w>0.
+\mathbf{e}_{1}\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w} & w\ \text{odd}\\[2pt]
+\mathbf{e}_{1} \vplus \mathbf{e}_{d_{w-1}} & w\ \text{even},\ w>0.
 \end{cases}
-\label{eq:alt-a-formula}
 \end{equation}
+It is possible to choose, for every interior odd $w$, which mismatch
+to use.
 
-Alternative~B uses the same even-step rule, and for odd $w\notin\{1,2^n-1\}$ set
-\begin{equation}
-\chi_w =
-\begin{cases}
-\mathbf{e}_{1}, & w\equiv 1\pmod 4,\\
-\mathbf{e}_{1}\vplus \mathbf{e}_{r(w-1)}\vplus \mathbf{e}_{r(w+1)}, & w\equiv 3\pmod 4.
-\end{cases}
-\label{eq:alt-b-formula}
-\end{equation}
-Alternatives~A and~B can be verified by calculating $(\chi_{w})_{d_w}$ for each step.
-
-Both alternatives satisfy Eq.~\ref{eq:s-walk}--Eq.~\ref{eq:s-face}, hence both yield valid (but different) closed-form rules
-for $(\ell_w^{\mathrm{in}},a_w)$ via $\ell_w^{\mathrm{in}}=h_w\vplus \chi_w$ and $a_w$ from $\chi_w\vplus \chi_{w+1}$.
-The resulting mismatch sequences differ for $n=3$.
-\begin{equation}
-\begin{array}{rcl}
-\text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
-\text{Alt A:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 111,\ 110,\ 010,\\
-\text{Alt B:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 010,\ 110,\ 010.
-\end{array}
-\label{eq:mismatch-sequences}
-\end{equation}
-These are three distinct families of directed-edge tables for the same Gray code.
-
-\subsection{Alternative Closed Forms}
-                                                                               
-Hamilton's closed form is one corner of a larger family. The even-index                                                                                                 
-skeleton $\chi_{2m}=\mathbf{e}_{1}\vplus\mathbf{e}_{r(2m)}$ is shared by             
-every member; the degrees of freedom live at the interior odd indices.                                                                                                  
-                                                                                                                                                                        
-\begin{lemma}[Square face at odd indices]\label{lem:square-face}                                                                                                        
-For every interior odd index $w\in\{3,5,\dots,2^n-3\}$, the flanking
-even states $\chi_{w-1}$ and $\chi_{w+1}$ differ in exactly two non-hub
-coordinates, $r(w-1)$ and $r(w+1)$.
-\end{lemma}
-\begin{proof}
-Since $w$ is odd, exactly one of $w\pm 1$ is $\equiv 2\pmod{4}$
-(with $\operatorname{ctz}=1$) and the other is $\equiv 0\pmod{4}$
-(with $\operatorname{ctz}\ge 2$).  Hence $r(w-1)\neq r(w+1)$, and
-\[
-  \chi_{w-1}\vplus\chi_{w+1}
-  = \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)},
-\]
-which has Hamming weight two.
-\end{proof}
-
-Two vertices at distance two in $Q_n$ span a square face with exactly
-two common neighbors.  For the flanking pair above, the two common
-neighbors with the hub bit on are
-\begin{equation}\label{eq:square-corners}
-  \mathbf{e}_{1}
-  \qquad\text{and}\qquad
-  \mathbf{e}_{1}\vplus\mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}.
-\end{equation}
-Both are adjacent to $\chi_{w-1}$ and $\chi_{w+1}$ and both satisfy the
-face constraint $(\chi_w)_{d_{w-1}}=1$, since the hub bit is on in each
-case. So $\chi_w$ has exactly two valid choices: the hub corner
-$\mathbf{e}_1$ (Hamilton's choice) or the opposite corner.
-
-\begin{definition}[Toggle vector]\label{def:toggle}
-For each interior odd $w\in\{3,5,\dots,2^n-3\}$, define
-$\phi^{(w)}\in (V_n)^{2^n}$ by
-\[
-  \phi^{(w)}_j =
-  \begin{cases}
-    \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}, & j=w,\\
-    \mathbf{0}, & j\neq w.
-  \end{cases}
-\]
-\end{definition}
-
-\begin{theorem}[Affine family of \brgc\ curves]\label{thm:affine-family}
-Let $\chi^{H}$ denote Hamilton's mismatch walk,
-Eq.~\eqref{eq:hamilton-mismatch}.  For any choice of coefficients
-$\alpha_w\in\{0,1\}$ indexed by interior odd
-$w\in\{3,5,\dots,2^n-3\}$,
-\begin{equation}\label{eq:affine-family}
-  \chi^{(\alpha)}_j
-  = \chi^{H}_j \vplus
-    \bigoplus_{\substack{w\in\{3,5,\dots,2^n-3\}}} \alpha_w\,\phi^{(w)}_j
-\end{equation}
-is a valid mismatch walk satisfying
-Eq.~\eqref{eq:s-walk}--\eqref{eq:s-face} with the boundary conditions
-of Eq.~\eqref{eq:mismatch-boundary-conditions}.
-\end{theorem}
-
-\begin{proof}
-Toggle $\phi^{(w)}$ changes only position $w$ of the mismatch
-sequence, swapping $\chi_w$ between the two common neighbors of
-$\chi_{w-1}$ and $\chi_{w+1}$ identified in
-Eq.~\eqref{eq:square-corners}.  Because both neighbors satisfy the
-walk constraint (adjacency to both flanking even states) and the face
-constraint (hub bit on), validity is preserved.  Toggles at different
-odd indices have disjoint support, so they compose freely.
-\end{proof}
-
-The family has $2^{n-1}-2$ independent toggles, giving
-$2^{\,2^{n-1}-2}$ distinct curves.  Hamilton, Alternative~A, and
-Alternative~B are the special cases
-\begin{equation}\label{eq:toggle-patterns}
-\begin{aligned}
-  \text{Hamilton:}\quad & \alpha_w = 0 \text{ for all } w,\\
-  \text{Alt~A:}\quad & \alpha_w = 1 \text{ for all } w,\\
-  \text{Alt~B:}\quad & \alpha_w = [w\equiv 3\pmod{4}].
-\end{aligned}
-\end{equation}
-Their mismatch sequences coincide for $n=2$ and diverge for $n\ge 3$.
 For $n=3$ the two interior odd indices $w\in\{3,5\}$ give four curves:
 \begin{equation}
 \begin{array}{rccl}
@@ -1452,25 +1377,12 @@ For $n=3$ the two interior odd indices $w\in\{3,5\}$ give four curves:
 (\alpha_3,\alpha_5)=(1,0) & \text{Alt B:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 010,\ 110,\ 010,\\
 (\alpha_3,\alpha_5)=(0,1) & \text{Alt C:}    && 000,\ 010,\ 110,\ 010,\ 011,\ 111,\ 110,\ 010.
 \end{array}
-\label{eq:mismatch-sequences2}
+\label{eq:mismatch-sequences3}
 \end{equation}
+This creates a subspace of gluing paths. It is a much smaller space
+than that of all gluing paths. For instance, it does not include the
+hub state path.
 
-\begin{remark}
-This family does not exhaust all valid \brgc\ curves.  The full
-solution count for $n=4$ is $5733$, which is not a power of two, so
-the complete solution set is not an affine subspace.  The additional
-solutions arise from non-minimal even-index skeletons where
-$\chi_{2m}$ carries more than one spoke bit beyond $\mathbf{e}_1$.
-\end{remark}
-
-\begin{remark}
-The affine parametrization is valuable in high dimensions where
-exhaustive search via Alg.~\ref{alg:hub-state} is impractical.  At
-$n=10$ the family contains $2^{510}$ closed-form curves.  Each is
-specified by a bit vector $\alpha$ and evaluated in $\mathcal{O}(1)$
-per mismatch state, enabling sampling-based comparison of locality
-without search.
-\end{remark}
 
 \section{Construction}\label{sec:construction}
 
