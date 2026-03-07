@@ -1350,6 +1350,13 @@ Written in terms of the mismatch variable, this is Hamilton's gluing path.
 \end{equation}
 Recall that, once $\chi_w$ is known, both $u_w$ and $a_w$ can be computed
 with Eq.~\ref{eq:mismatch-recovery}.
+\begin{equation}
+  \mu_w = \begin{cases}
+  (u_0,a_0)=(h_0,1), & \quad\text{$w=0$}\\
+  (u_w,a_w)=(h_w\vplus \mathbf{e}_1,d_w)&\quad\text{$w$ odd} \\
+  (u_w,a_w)=(h_w\vplus\mathbf{e}_1\vplus\mathbf{e}_{d_{w-1}},d_{w-1})&\quad\text{$w>0$ even}
+  \end{cases}
+\end{equation}
 
 There is a second solution that reverses the order by turning on the next
 needed bit and then turning off the previous one.
@@ -1365,6 +1372,14 @@ This creates an alternative path.
 \mathbf{e}_{1}\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w} & w\ \text{odd}\\[2pt]
 \mathbf{e}_{1} \vplus \mathbf{e}_{d_{w-1}} & w\ \text{even},\ w>0.
 \end{cases}
+\end{equation}
+This translates to a path.
+\begin{equation}
+  \mu_w = \begin{cases}
+  (u_0,a_0)=(h_0,1), & \quad\text{$w=0$}\\
+  (u_w,a_w)=(h_w\vplus \mathbf{e}_1\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w},d_{w-2})&\quad\text{$w$ odd} \\
+  (u_w,a_w)=(h_w\vplus\mathbf{e}_1\vplus\mathbf{e}_{d_{w-2}}\vplus\mathbf{e}_{d_w},d_{w+1})&\quad\text{$w>0$ even}
+  \end{cases}
 \end{equation}
 It is possible to choose, for every interior odd $w$, which mismatch
 to use.
