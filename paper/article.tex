@@ -117,7 +117,7 @@
 \newcommand{\decode}{\mathrm{decode}\xspace}
 
 
-\title{Lattice-Continuous Compact Hilbert Indices via Affine Transformations on Hypercubes}
+\title{Gluing the Seam of a Hilbert Curve}
 \author{Andrew Dolgert \\ \texttt{adolgert@andrew.cmu.edu}}
 \date{\today}
 
@@ -126,29 +126,29 @@
 \maketitle
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\itshape Lattice-Continuous Compact Hilbert Indices}
+\fancyhead[L]{\small\itshape Gluing the Seam of a Hilbert Curve}
 \fancyhead[R]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \begin{abstract}
-Space-filling curves are fundamental to combinatorial optimization and multidimensional indexing.
-The Hilbert curve continues to be a central tool to embed data in different dimensions,
-but it is limited to lattice-continuous curves on hypercubes or discontinuous
-curves on hyperrectangles. We identify an isomorphism of Hilbert curves to constrained
-walks on hypercubes. This isomorphism turns gluing of recursive curves into
-a small state search. It allows us to make a general construction of
-Hilbert curves using any Hamiltonian Gray code, not just the binary-reflected Gray code.
-In addition, those curves may be defined on domains of unequal dimensions,
-adding lattice continuity to the previous implementation of compact Hilbert indices.
+Space-filling curves are fundamental to combinatorial optimization and multidimensional indexing. The Morton Z-curve, Peano curve, and general
+cyclic curves have different advantages for speed of computation, spatial
+locality, and ability to cover different-sized domains.
+The Hilbert curve continues to be a central tool to embed data in different dimensions because it offers a combination of good locality and speed
+of computation while remaining lattice continuous over $n$-dimensional
+domains.
 
-The compact Hilbert indices of Hamilton and Rao-Chaplin are the state of the art
-for encoding and decoding Hilbert curves on hyperrectangles with
-power-of-two side lengths, but the resulting curves are not lattice-continuous
-when the side lengths are unequal. Moreover, every known construction relies
-on the binary-reflected Gray code (BRGC).
+Every Hilbert curve is a combination of a cyclic binary Gray code
+and a gluing path that orients the next layer below that Gray code.
+For applications in under twelve dimensions, Hilbert curves are generated
+from tables and are limited by the search space for continuous paths.
+For applications in high dimensions, only the binary-reflected Gray
+code is used to generate a Hilbert curve because it has a closed form
+gluing path from the work of Hamilton and Rao-Chaplin.
 
-We show that the problem of gluing recursive Hilbert curve segments
-is isomorphic to a constrained walk on a hypercube, captured by
-a single $n$-bit state we call the \emph{mismatch variable}.
+This work focuses on the gluing path that guarantees adjacency for
+a Hilbert curve. It shows that the problem of finding a path through
+an arbitrary cyclic binary Gray code can be simplified from a graph
+problem to a smaller state space called a \emph{mismatch variable.}
 This reduction has three consequences.
 First, we prove that a lattice-continuous Hilbert curve exists for
 \emph{every} Hamiltonian Gray code, not just the BRGC, in any number of
@@ -163,7 +163,7 @@ hyperrectangles run in $\mathcal{O}(M)$ time matching the
 equal-extent case, and a next-point iterator achieves
 $\mathcal{O}(n)$ amortized time per point over the full domain.
 \end{abstract}
-\noindent\textbf{Keywords:} space-filling curves, Hilbert curves, Gray codes
+\noindent\textbf{Keywords:} space-filling curve, Hilbert curve, Gray code
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:introduction}
@@ -545,7 +545,7 @@ In the rotated frame, the \brgc is
 where $\ROTL$ is a circular left-shift,
 and the step axis for the \brgc uses the count-trailing-zeros function.
 \begin{equation}
-d_w = \big(\operatorname{ctz}(w+1)+1\big)\bmod n.
+d_w = \big(\operatorname{ctz}(w+1)+1\big)\bmod n\quad w\in\{0,\ldots,2^{n}-2\}.
 \label{eq:rotated-step-axis}
 \end{equation}
 This is an offset version of the ``ruler function.'' For even $w$,
@@ -1297,6 +1297,7 @@ smaller dimension and $K$ the larger dimension.
 
 \subsection{Closed Forms for the BRGC}
 
+\subsubsection{Expanding Hamilton's Ruler Path}
 The step direction for the \brgc has a known structure that comes from
 the ruler function, Eq.~\ref{eq:rotated-step-axis} \\
 \begin{tabular}{|c|*{16}{c|}}\hline
@@ -1306,22 +1307,27 @@ $d_w$ & 1 & 2 & 1 & 3 & 1 & 2 & 1 & 4 & 1 &  2 &  1 &  3 &  1 &  2 &  1 & 4\\
 \hline
 \end{tabular} \\
 Every other step of the \brgc is along the 1-axis in the rotated
-frame used by this article. \citet{hamilton2008compact} used the ruler function and to define a closed-form equation for the gluing path of the \brgc.
+frame used by this article. \citet{hamilton2008compact} used the ruler function
+to define a closed-form equation for the gluing path of the \brgc.
 We expand on that in this section to generate a family of curves.
 
+Let $N\coloneqq 2^n$. The mismatch variables are indexed by
+$w\in\{0,\ldots,N-1\}$, while the seam directions $d_w$ are defined for
+$w\in\{0,\ldots,N-2\}$.
 Because every other step is along the 1-axis, let the first step
 of the mismatch variable be along that axis and then leave that bit set.
 It remains to ensure that all steps with higher bits are set at the
 appropriate values of $w$.
 
-Choose an odd $w$ interior to the path. The mismatch variables before
-and after the $w$ step have $d_w>1$.
+Choose an odd $w$ interior to the path, so $3\le w\le N-3$.
+The mismatch variables before and after the $w$-th step satisfy
 \begin{equation}
-    (\chi_w-1)_{d_{w-2}}=1 \quad \text{and}\quad(\chi_w+1)_{d_{w}}=1
+    (\chi_{w-1})_{d_{w-2}}=1 \quad \text{and}\quad (\chi_{w+1})_{d_w}=1.
 \end{equation}
-The simplest form of the mismatch variable that obeys those constraints enables the 1-axis and the $d_{w-1}$ axis for all even $w$.
+The simplest form of the mismatch variable that obeys those constraints enables the 1-axis and the $d_{w-1}$ axis for even $w$ away from the boundary.
 \begin{equation}
-    \chi_w=\mathbf{e}_1\vplus \mathbf{e}_{d_{w-1}}\quad\text{$w$ even, $w>0$}
+    \chi_w=\mathbf{e}_1\vplus \mathbf{e}_{d_{w-1}}
+    \qquad\text{$w$ even, } 2\le w\le N-2
     \label{eq:simple-even-mismatch}
 \end{equation}
 Those two mismatch variables are related by the adjacency constraint, Eq.~\ref{eq:s-walk}, applied twice.
@@ -1331,13 +1337,13 @@ Those two mismatch variables are related by the adjacency constraint, Eq.~\ref{e
 Given Eq.~\ref{eq:simple-even-mismatch}, this relates $a_w$ and $d_w$.
 \begin{equation}
   \mathbf{e}_{a_{w-1}}\vplus \mathbf{e}_{a_w} =
-  \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_{w}}
+  \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w}
 \end{equation}
 The first solution to this equation corresponds to turning off the bit
 that was just turned on.
 \begin{equation}
    \mathbf{e}_{a_{w-1}}=\mathbf{e}_{d_{w-2}}\quad\text{and}\quad
-   \mathbf{e}_{a_w} =\mathbf{e}_{d_{w}}
+   \mathbf{e}_{a_w} =\mathbf{e}_{d_w}
 \end{equation}
 Written in terms of the mismatch variable, this is Hamilton's gluing path.
 \begin{equation}\label{eq:hamilton-mismatch}
@@ -1349,42 +1355,37 @@ Written in terms of the mismatch variable, this is Hamilton's gluing path.
 \end{cases}
 \end{equation}
 Recall that, once $\chi_w$ is known, both $u_w$ and $a_w$ can be computed
-with Eq.~\ref{eq:mismatch-recovery}.
-\begin{equation}
-  \mu_w = \begin{cases}
-  (u_0,a_0)=(h_0,1), & \quad\text{$w=0$}\\
-  (u_w,a_w)=(h_w\vplus \mathbf{e}_1,d_w)&\quad\text{$w$ odd} \\
-  (u_w,a_w)=(h_w\vplus\mathbf{e}_1\vplus\mathbf{e}_{d_{w-1}},d_{w-1})&\quad\text{$w>0$ even}
-  \end{cases}
-\end{equation}
+from neighboring $\chi_w$ and the Gray code with Eq.~\ref{eq:mismatch-recovery}.
 
 There is a second solution that reverses the order by turning on the next
 needed bit and then turning off the previous one.
 \begin{equation}
-   \mathbf{e}_{a_{w-1}}=\mathbf{e}_{d_{w}}\quad\text{and}\quad
+   \mathbf{e}_{a_{w-1}}=\mathbf{e}_{d_w}\quad\text{and}\quad
    \mathbf{e}_{a_w} =\mathbf{e}_{d_{w-2}}
 \end{equation}
-This creates an alternative path.
+For odd interior $w$, this creates an alternative value of the mismatch.
+\begin{equation}
+   \chi_w=\mathbf{e}_{1}\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w}
+   \qquad\text{$w$ odd, } 3\le w\le N-3
+\end{equation}
+Together with Eq.~\ref{eq:simple-even-mismatch} and the boundary values
+$\chi_0=\mathbf{0}$, $\chi_1=\mathbf{e}_1$, and $\chi_{N-1}=\mathbf{e}_1$,
+this creates an alternative path.
 \begin{equation}\label{eq:not-hamilton-mismatch}
 \chi_0=\mathbf{0},\qquad
 \chi_w=
 \begin{cases}
-\mathbf{e}_{1}\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w} & w\ \text{odd}\\[2pt]
-\mathbf{e}_{1} \vplus \mathbf{e}_{d_{w-1}} & w\ \text{even},\ w>0.
+\mathbf{e}_{1}, & w=1 \text{ or } w=N-1,\\[2pt]
+\mathbf{e}_{1}\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w}, & w\ \text{odd},\ 3\le w\le N-3,\\[2pt]
+\mathbf{e}_{1} \vplus \mathbf{e}_{d_{w-1}}, & w\ \text{even},\ w>0.
 \end{cases}
-\end{equation}
-This translates to a path.
-\begin{equation}
-  \mu_w = \begin{cases}
-  (u_0,a_0)=(h_0,1), & \quad\text{$w=0$}\\
-  (u_w,a_w)=(h_w\vplus \mathbf{e}_1\vplus \mathbf{e}_{d_{w-2}}\vplus \mathbf{e}_{d_w},d_{w-2})&\quad\text{$w$ odd} \\
-  (u_w,a_w)=(h_w\vplus\mathbf{e}_1\vplus\mathbf{e}_{d_{w-2}}\vplus\mathbf{e}_{d_w},d_{w+1})&\quad\text{$w>0$ even}
-  \end{cases}
 \end{equation}
 It is possible to choose, for every interior odd $w$, which mismatch
 to use.
 
-For $n=3$ the two interior odd indices $w\in\{3,5\}$ give four curves:
+For $n=3$ select Hamilton's $\chi_w$ when $\alpha_w=0$ and the alternative
+$\chi_w$ when $\alpha_w=1$ for each of the interior odd indices, $w\in\{3,5\}$.
+There are four curves.
 \begin{equation}
 \begin{array}{rccl}
 (\alpha_3,\alpha_5)=(0,0) & \text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
@@ -1398,6 +1399,212 @@ This creates a subspace of gluing paths. It is a much smaller space
 than that of all gluing paths. For instance, it does not include the
 hub state path.
 
+\subsubsection{Hub-State Path for the BRGC}\label{sec:brgc-hub-state}
+
+The hub-state construction of Alg.~\ref{alg:hub-state} allows arbitrary
+choices among free axes. For the rotated \brgc, the ruler-function structure
+of the seam directions
+\begin{equation}
+  d_w = \bigl(\operatorname{ctz}(w+1)+1\bigr)\bmod n
+\label{eq:brgc-hub-step-axis}
+\end{equation}
+makes those choices deterministic. This yields a closed-form
+hub-state path.
+
+It is convenient to name the bit mask with a consecutive block of ones.
+For \(r\in\{0,\ldots,n-1\}\), define the \emph{prefix mask}
+\begin{equation}
+  \operatorname{pref}(r)\coloneqq \bigoplus_{j=1}^{r}\mathbf e_j
+  = (0,\underbrace{1,\ldots,1}_{r},0,\ldots,0)\in V_n,
+\label{eq:prefix-mask}
+\end{equation}
+with \(\operatorname{pref}(0)=\mathbf 0\).
+In a machine-word implementation, \(\operatorname{pref}(r)\) is a contiguous mask
+rather than a loop over axes.
+
+\begin{proposition}[Closed-form BRGC hub-state path]\label{prop:brgc-hub-path}
+Let \(n\ge 3\), let \(N\coloneqq 2^n\), and write \(\mathbf 1=(1,\ldots,1)\in V_n\).
+Define the bridge axis
+\begin{equation}
+  c\coloneqq n \bmod 2 \in \{0,1\}.
+\label{eq:hub-bridge-axis}
+\end{equation}
+For \(w\in\{0,\ldots,N-1\}\), define the mismatch sequence
+\begin{equation}
+  \chi_w =
+  \begin{cases}
+    \operatorname{pref}(w), & 0\le w\le n-1,\\[4pt]
+    \mathbf 1 \vplus \delta_w \mathbf e_c, & n\le w\le N-n,\\[4pt]
+    \operatorname{pref}(N-w), & N-n+1\le w\le N-1,
+  \end{cases}
+\label{eq:brgc-hub-mismatch}
+\end{equation}
+where
+\begin{equation}
+  \delta_w \coloneqq (w-n)\bmod 2 \in \{0,1\}.
+\label{eq:hub-bridge-parity}
+\end{equation}
+Then \(\chi_w\) satisfies the boundary conditions
+Eq.~\ref{eq:mismatch-boundary-conditions} and the seam constraints of
+Theorem~\ref{thm:reduction}. Hence it defines a lattice-continuous Hilbert
+curve for the rotated \brgc.
+\end{proposition}
+
+\begin{proof}
+The proof follows the three phases of Alg.~\ref{alg:hub-state}.
+
+\paragraph{Forward walk.}
+For \(0\le w\le n-2\),
+\begin{equation}
+  \chi_{w+1} = \chi_w \vplus \mathbf e_{w+1},
+\label{eq:hub-forward-step}
+\end{equation}
+so the forward walk turns on axes
+\[
+1,2,\ldots,n-1,0.
+\]
+The first two steps are forced because \(d_0=1\) and \(d_1=2\).
+For \(2\le w\le n-2\),
+\begin{equation}
+  d_w = \operatorname{ctz}(w+1)+1 < w+1,
+\label{eq:hub-forward-interior}
+\end{equation}
+so the required seam axis is already present in
+\(\chi_w=\operatorname{pref}(w)\), and the next free axis is \(w+1\).
+At \(w=n-1\), the only zero bit is axis \(0\), and \(d_{n-1}\neq 0\), so
+\(\chi_n=\mathbf 1\).
+
+\paragraph{Bridge between hubs.}
+The hub indices are \(w=n,n+2,\ldots,N-n\).
+If \(n\) is even, then these are even indices, and every even step of the
+rotated \brgc has \(d_w=1\). Toggling axis \(0\) is therefore always free.
+If \(n\) is odd, then these are odd indices, and every odd step of the
+rotated \brgc has \(d_w\neq 1\). Toggling axis \(1\) is therefore always free.
+Thus the fixed choice \(c=n\bmod 2\) gives
+\begin{equation}
+  \chi_w = \mathbf 1 \vplus \delta_w \mathbf e_c,
+  \qquad n\le w\le N-n,
+\label{eq:hub-bridge-form}
+\end{equation}
+which alternates between the hub and a one-bit excursion.
+
+\paragraph{Reverse walk.}
+The reverse boundary condition is \(\chi_{N-1}=\mathbf e_1\).
+Write \(t=0,\ldots,n-2\) for backward steps from the end. Then
+\begin{equation}
+\begin{aligned}
+  d_{N-3-t}
+  &= \bigl(\operatorname{ctz}(2^n-(t+2))+1\bigr)\bmod n \\
+  &= \operatorname{ctz}(t+2)+1 \\
+  &= d_{t+1}.
+\end{aligned}
+\label{eq:hub-reverse-ruler}
+\end{equation}
+Therefore the reverse walk sees the same ruler pattern shifted by one place.
+Starting from \(\mathbf e_1\), it turns on axes
+\[
+2,3,\ldots,n-1,0
+\]
+in that order, which yields \(\chi_{N-n}=\mathbf 1\).
+
+The three phases meet at the hub. Each step changes exactly one bit, so
+Eq.~\ref{eq:s-walk} holds, and by construction the required seam axis is
+always set, so Eq.~\ref{eq:s-face} also holds.
+\end{proof}
+
+The corresponding child-step axes are determined by
+\(\mathbf e_{a_w}=\chi_w\vplus \chi_{w+1}\). Including the final exit axis,
+they are
+\begin{equation}
+(a_w)_{w=0}^{N-1}
+=
+1,2,\ldots,n-1,0,
+\underbrace{c,\ldots,c}_{N-2n\text{ times}},
+0,n-1,n-2,\ldots,2,1,
+\label{eq:brgc-hub-axis-sequence}
+\end{equation}
+where \(c=n\bmod 2\).
+
+Once \(\chi_w\) is known, the child entries follow from
+Eq.~\ref{eq:mismatch-recovery}:
+\begin{equation}
+  u_w = h_w \vplus \chi_w,
+  \qquad h_w = G_n(w).
+\label{eq:brgc-hub-recovery}
+\end{equation}
+
+\begin{algorithm}
+\caption{Closed-form BRGC Hub-State Curve}
+\label{alg:brgc-hub-state}
+\begin{algorithmic}[1]
+\Require Dimension \(n\ge 3\)
+\Ensure Mismatch sequence \(\chi_w\), child entries \(u_w\), and exit axes \(a_w\)
+
+\State \(N \gets 2^n\)
+\State \(c \gets n \bmod 2\)
+
+\For{\(w=0\) \textbf{to} \(N-1\)}
+    \If{\(0 \le w \le n-1\)}
+        \State \(\chi_w \gets \operatorname{pref}(w)\)
+    \ElsIf{\(n \le w \le N-n\)}
+        \State \(\delta \gets (w-n)\bmod 2\)
+        \State \(\chi_w \gets \mathbf 1 \vplus \delta\,\mathbf e_c\)
+    \Else
+        \State \(\chi_w \gets \operatorname{pref}(N-w)\)
+    \EndIf
+\EndFor
+
+\For{\(w=0\) \textbf{to} \(N-1\)}
+    \State \(h_w \gets G_n(w)\)
+    \State \(u_w \gets h_w \vplus \chi_w\)
+    \If{\(w < N-1\)}
+        \State \(a_w \gets\) the unique axis with \(\chi_{w+1}=\chi_w\vplus \mathbf e_{a_w}\)
+    \Else
+        \State \(a_{N-1} \gets 1\)
+    \EndIf
+\EndFor
+
+\State \Return \((u_w,a_w)\)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{example}[Hub-state BRGC path in four dimensions]
+Let \(n=4\). Then \(N=16\) and \(c=0\), so the bridge toggles the \(0\)-axis.
+The mismatch sequence is
+\begin{equation}
+\begin{aligned}
+(\chi_w)_{w=0}^{15} =
+&\,0000,\ 0010,\ 0110,\ 1110,\ 1111,\ 1110,\ 1111,\ 1110,\\
+&\,1111,\ 1110,\ 1111,\ 1110,\ 1111,\ 1110,\ 0110,\ 0010.
+\end{aligned}
+\label{eq:brgc-hub-4d-mismatch}
+\end{equation}
+The step axes, including the final exit axis, are
+\begin{equation}
+(a_w)_{w=0}^{15}
+=
+1,\ 2,\ 3,\ 0,\ 0,\ 0,\ 0,\ 0,\ 0,\ 0,\ 0,\ 0,\ 0,\ 3,\ 2,\ 1.
+\label{eq:brgc-hub-4d-axes}
+\end{equation}
+For the rotated \brgc,
+\begin{equation}
+\begin{aligned}
+(h_w)_{w=0}^{15} =
+&\,0000,\ 0010,\ 0110,\ 0100,\ 1100,\ 1110,\ 1010,\ 1000,\\
+&\,1001,\ 1011,\ 1111,\ 1101,\ 0101,\ 0111,\ 0011,\ 0001,
+\end{aligned}
+\label{eq:brgc-hub-4d-gray}
+\end{equation}
+so Eq.~\ref{eq:brgc-hub-recovery} gives
+\begin{equation}
+\begin{aligned}
+(u_w)_{w=0}^{15} =
+&\,0000,\ 0000,\ 0000,\ 1010,\ 0011,\ 0000,\ 0101,\ 0110,\\
+&\,0110,\ 0101,\ 0000,\ 0011,\ 1010,\ 1001,\ 0101,\ 0011.
+\end{aligned}
+\label{eq:brgc-hub-4d-entry}
+\end{equation}
+\end{example}
 
 \section{Construction}\label{sec:construction}
 
@@ -1885,16 +2092,17 @@ The presentation has chosen some conventions, such as sorting axes for $P_k(s)$
 and using only Gray curves that exit at $\mathbf{e}_0$. These are affine
 permutations away from alternative choices. The approach is limited to
 Gray codes that are Hamiltonian, which excludes the monotone Gray codes
-which exit a different face than they enter. Those might deserve a separate treatment.
+which exit a different face than they enter. Those might deserve separate treatment.
 
 We could expand this work in directions that have already been shown to be useful.
 For instance, Bradley and Jahn~\cite{bradley2022behaviour} use mixed-radix
 representations that include levels that aren't powers of two. They could exactly
 cover a space of dimension $1024\times 768$.
 
-Similarly, Franco et al.\ measure locality for a broad range of Gray codes without
-specifying the paths through those Gray codes. The algorithms above would speed
-exploration and measurement of large assortments of Hilbert curves.
+Similarly, \citet{franco2018alternative} show that locality is important,
+and the algorithms above would speed
+exploration and measurement of large assortments of Hilbert curves making it
+possible to tailor the curve to a particular problem.
 
 
 
