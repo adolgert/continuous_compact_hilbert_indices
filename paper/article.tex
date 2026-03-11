@@ -8,6 +8,8 @@
 \usepackage{microtype}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{thmtools}
+\usepackage{thm-restate}
 \usepackage{booktabs}         % For nice tables
 \usepackage{array}
 \usepackage{graphicx}
@@ -106,7 +108,7 @@
 \newcommand{\order}{m_{\text{max}}\xspace}
 \newcommand{\dk}{dk\xspace}
 \newcommand{\embed}{\kappa\xspace}
-\newcommand{\brgc}{BRGC\xspace}
+\newcommand{\brgc}{\textsc{brgc}\xspace}
 % Sets
 \newcommand{\Z}{\mathbb{Z}\xspace}                    % Integers
 \newcommand{\N}{\mathbb{N}\xspace}                    % Natural numbers
@@ -115,7 +117,7 @@
 % Other
 \newcommand{\encode}{\mathrm{encode}\xspace}
 \newcommand{\decode}{\mathrm{decode}\xspace}
-
+\newcommand{\claim}[1]{\ignorespaces}
 
 \title{Gluing the Seam of a Hilbert Curve}
 \author{Andrew Dolgert \\ \texttt{adolgert@andrew.cmu.edu}}
@@ -147,21 +149,21 @@ gluing path from the work of Hamilton and Rao-Chaplin.
 
 This work focuses on the gluing path that guarantees adjacency for
 a Hilbert curve. It shows that the problem of finding a path through
-an arbitrary cyclic binary Gray code can be simplified from a graph
+an arbitrary cyclic binary Gray code (\brgc) can be simplified from a graph
 problem to a smaller state space called a \emph{mismatch variable.}
 This reduction has three consequences.
 First, we prove that a lattice-continuous Hilbert curve exists for
-\emph{every} Hamiltonian Gray code, not just the BRGC, in any number of
+\emph{every} Hamiltonian Gray code, not just the \brgc, in any number of
 dimensions.
 Second, we extend this existence result to hyperrectangles with
 unequal power-of-two extents, providing the first
 lattice-continuous compact Hilbert index for such domains.
 Third, we give encoding, decoding, and curve-generation algorithms:
 a dynamic program constructs valid orientation tables for any
-Gray code in $\mathcal{O}(n \cdot 4^n)$ time, encoding and decoding on
-hyperrectangles run in $\mathcal{O}(M)$ time matching the
+Gray code in $\mathcal{O}(n \cdot 4^n)$\claim{curve generation} time, encoding and decoding on
+hyperrectangles run in $\mathcal{O}(M)$\claim{encode-decode} time matching the
 equal-extent case, and a next-point iterator achieves
-$\mathcal{O}(n)$ amortized time per point over the full domain.
+$\mathcal{O}(n)$\claim{next-point} amortized time per point over the full domain.
 \end{abstract}
 \noindent\textbf{Keywords:} space-filling curve, Hilbert curve, Gray code
 
@@ -170,25 +172,26 @@ $\mathcal{O}(n)$ amortized time per point over the full domain.
 \subsection{Background}\label{sec:actual-introduction}
 Space-filling curves provide a locality-preserving mapping between multidimensional
 space and a linear index. The analysis of these curves attracts a broad range
-of disciplines, from group theory~\cite{alber1998multi,cannon2007group} and
-combinatorics~\cite{dvovrak2007hamiltonian} to tensor products~\citep{chen2010novel}, Lindenmayer theory~\cite{lunnon2013hilbert}, and automata~\cite{bader2012space}. For applications such as cache-oblivious algorithms, the Hilbert
+of disciplines, from group theory~\citep{alber1998multi,cannon2007group} and
+combinatorics~\citep{dvovrak2007hamiltonian} to tensor products~\citep{chen2010novel}, Lindenmayer theory~\citep{lunnon2013hilbert}, and automata~\citep{bader2012space}. For applications such as cache-oblivious algorithms, the Hilbert
 curve is an option along with the Peano curve, Morton curve, and others.
 It becomes particularly useful when applications use domains of power-of-two
 extent where adjacency of consecutive indices is required, such as computational fluid dynamics~\citep{wang2019semi}, nearest-neighbor finding~\citep{chen2011all},
 and database indexing~\citep{alber1998multi,lawder2001querying}.
 
 % This is about the orientation table.
-\citet{alber2000multidimensional} show a Hilbert curve is defined by two components, a cyclic binary Gray code and a table of orientations for child cyclic, binary Gray codes. Together these generate a bijection between a hyperrectangle of finite extent and the natural numbers. The orientations must be chosen such that the exit point from one child hypercube is adjacent to the entry point of the next child cube in order to glue together the Hilbert curve.
+\citet{alber2000multidimensional} show a Hilbert curve is defined by two components, a cyclic binary Gray code and a table of orientations for child cyclic, binary Gray codes. Together these generate a bijection between a hypercube
+of finite extent and the natural numbers. The orientations must be chosen such that the exit point from one child hypercube is adjacent to the entry point of the next child cube in order to glue together the Hilbert curve.
 
-Hypercubes live in a space $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ where exclusive-or ($\vplus)$ represents translation across vertices and a binary-and represents a constraint. This article will use that space to discuss both Gray codes and the orientations of child hypercubes.
+Hypercubes live in a space $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ where exclusive-or ($\vplus)$ represents translation across vertices and binary-and represents a constraint. This article will use that space to discuss both Gray codes and the orientations of child hypercubes.
 
-Most work on Hilbert curves uses the \brgc as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions associated with simulation and indexing problems. While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function. While the bit-shifting
-approach of these papers guaranteed computational efficiency, it didn't provide tools for finding and constructing the gluing path for Gray codes other than the one closed-form \brgc path. Explorations of the locality of alternative Hilbert curves use graph search as a result~\citep{franco2018alternative}.
+Most work on Hilbert curves uses the binary reflected Gray code(\brgc) as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions required for simulation and indexing problems. While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function. The bit-shifting
+approach of these papers guaranteed computational efficiency, but it didn't provide tools for finding and constructing the gluing path for Gray codes other than the one closed-form \brgc path. Explorations of the locality of alternative Hilbert curves use graph search as a result~\citep{franco2018alternative}.
 \begin{question}\label{ques:parity}
-Can we expand the on the parity observations of Butz and Lawder to find a way to construct orientation tables instead of searching for them with graph search?
+Can we expand the on the parity observations of Butz and Lawder to construct orientation tables instead of searching for them with graph search?
 \end{question}
 
-The most recent advancement on the theory of Hilbert curves is the work of \citet{bradley2022behaviour} who created a visualization tool that adaptively refines a Hilbert curve based on point density and supports interleaving of layers with cyclic curves of non-power-of-two extent. They also showed an $\mathcal{O}(2^n)$ algorithm to generate orientation tables they call ``bubble'' and ``ring.'' This impressive work remains tied to the \brgc. It raises the question of whether there are algorithms of similar order for other Gray codes, or indeed always a Hilbert curve for any binary cyclic Gray code.
+The most recent advancement on the theory of Hilbert curves is the work of \citet{bradley2022behaviour} who created a visualization tool that adaptively refines a Hilbert curve based on point density and supports interleaving of layers with cyclic curves of non-power-of-two extent. They also showed an $\mathcal{O}(2^n)$\claim{bubble-ring} per-call algorithm to generate orientation tables they call ``bubble'' and ``ring.'' This impressive work remains tied to the \brgc. It raises the question of whether there are algorithms of similar order for other Gray codes, or indeed always a Hilbert curve for any binary cyclic Gray code.
 \begin{question}\label{ques:existence-all-gray}
 Does there always exist an orientation table that will create a lattice-continous Hilbert curve given \emph{any} cyclic binary Gray code?
 \end{question}
@@ -207,37 +210,38 @@ neighboring children are consecutive in $w$. Each child has an entrance vertex $
 to $u_{w+1}$.
 
 We could use graph search to find all possible child entries and exits consistent
-with the order of a Gray code, but, instead, encapsulate the relative position
+with the order of a Gray code, but, instead, let us encapsulate the relative position
 of the parent and child into a single state.
 
-\begin{definition}[Mismatch state]
-For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
-\begin{equation}\label{eq:mismatch-intro}
+\begin{restatable}[Mismatch state]{definition}{mismatchdefinition}\label{def:mismatch}
+For each child index $w$, define the \emph{mismatch} \(\chi_w\in V_n\) by
+\begin{equation}\label{eq:mismatch}
   \chi_w = h_w \vplus u_w
 \end{equation}
-where $h_w\in V_n$ is the index of the parent cube in and
+where $h_w\in V_n$ is the vertex of the parent cube in and
 $u_w\in V_n$ is the entrance corner in the child cube.
-\end{definition}
+\end{restatable}
 By looking at the relative position of a child cube within its parent,
 we turn graph search into a constrained walk on a hypercube.
-\begin{theorem}[Continuity Reduction]\label{thm:reduction-intro}
+\begin{restatable}[Continuity Reduction]{theorem}{continuityreduction}\label{thm:reduction}
 A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
 states $\chi_w$ satisifes the algebraic constraints
 \begin{align}
- \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\\
- (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}
+ \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\label{eq:s-walk}\\
+ (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}\label{eq:s-face}
 \end{align}
 The variable $a_w$ is the direction from entrance to exit in the child cube,
 and $d_w=h_w\vplus h_{w+1}$ is the direction of the seam in the parent Gray code.
-\end{theorem}
+\end{restatable}
 
-Because the mismatch variable reduces the gluing problem to a constrained walk,
-it becomes possible to prove the broader existence of Hilbert curves.
+The mismatch variable reduces the gluing problem to a constrained walk
+which enables proving the broader existence of Hilbert curves.
 
 \begin{theorem}[General Existence]\label{thm:existence-intro}
 For any cyclic binary Gray code, there exists a sequence of mismatch states
 satisfying the constraints of Theorem~\ref{thm:reduction} and the boundary
-conditions of Eq.~\ref{eq:mismatch-boundary-conditions}.  As a result,
+conditions $\chi_0=\mathbf{0}$ and $\chi_{2^k-1}=\mathbf{e}_j$ for some $j$.
+As a result,
 a lattice-continuous Hilbert curve exists for every binary Gray code.
 \end{theorem}
 
@@ -718,14 +722,15 @@ Parentheses with a subscript indicate a particular component axis.
 This suggests introducing a state that measures how the local entry corner sits
 relative to the position of its parent cube.
 
-\begin{definition}[Mismatch state]
-For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
-\begin{equation}\label{eq:mismatch}
-  \chi_w = h_w \vplus u_w
-\end{equation}
-where $h_w\in \mathbb{F}_2^n$ is the index of the parent cube in and
-$u_w\in \mathbb{F}_2^n$ is the entrance corner in the child cube.
-\end{definition}
+\mismatchdefinition*
+% \begin{definition}[Mismatch state]
+% For each child index $w$, define the \emph{mismatch} \(\chi_w\in \mathbb{F}_2^n\) by
+% \begin{equation}\label{eq:mismatch}
+%   \chi_w = h_w \vplus u_w
+% \end{equation}
+% where $h_w\in V_n$ is the vertex of the parent cube in and
+% $u_w\in V_n$ is the entrance corner in the child cube.
+% \end{definition}
 
 The mismatch $\chi_w$ is a $n$-bit face code. The $i$-th bit is $1$ when the entry corner of
 child cube $w$ lies on the interior face that is shared between the two halves in axis $i$.
@@ -760,14 +765,7 @@ $w$ & $h_w$ & $d_w$ & $\chi_w$ & $u_w$ & $a_w$ \\ \hline
 this three-dimensional Gray code.\label{tab:mismatch-iso-example}}
 \end{table}
 
-\begin{theorem}[Continuity Reduction]\label{thm:reduction}
-A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
-states $\chi_w$ satisifes the algebraic constraints:
-\begin{align}
- \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\label{eq:s-walk}\\
- (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}\label{eq:s-face}
-\end{align}
-\end{theorem}
+\continuityreduction*
 
 \begin{proof}
 For the walk constraint Eq.~\ref{eq:s-walk}, use the Gray-code step
