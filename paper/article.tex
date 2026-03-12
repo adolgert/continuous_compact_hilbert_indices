@@ -237,19 +237,20 @@ and $d_w=h_w\vplus h_{w+1}$ is the direction of the seam in the parent Gray code
 The mismatch variable reduces the gluing problem to a constrained walk
 which enables proving the broader existence of Hilbert curves.
 
-\begin{theorem}[General Existence]\label{thm:existence-intro}
+\begin{restatable}[General Existence]{theorem}{existencetheorem}\label{thm:existence-intro}
 For any cyclic binary Gray code, there exists a sequence of mismatch states
 satisfying the constraints of Theorem~\ref{thm:reduction} and the boundary
 conditions $\chi_0=\mathbf{0}$ and $\chi_{2^k-1}=\mathbf{e}_j$ for some $j$.
 As a result,
 a lattice-continuous Hilbert curve exists for every binary Gray code.
-\end{theorem}
+\end{restatable}
 
-Because the core mechanics of the Hilbert curve have been shown not
-to rely on the \brgc, it becomes possible to solve the more technically
-challenging problem of constructing curves with unequal, power-of-two
-side lengths.
-\begin{lemma}[Reuse of Equal-dimension Hilbert Curves]
+Once the core mechanics of the Hilbert curve have been shown not
+to require the \brgc, this offers a new perspective on compact Hilbert indices.
+Instead of relying on strict spatial symmetry of the \brgc, embedding
+of smaller dimensions into larger dimensions relies on standard transform
+embedding.
+\begin{restatable}[Reuse of Equal-dimension Hilbert Curves]{lemma}{reuselemma}
 If a set of transforms $\mu_w=\{u_w,a_w\}$ defines a path for an equal-dimension Hilbert
 curve, then it defines a family of paths for unequal dimensions of defined by
 a block affine transformation.
@@ -259,17 +260,18 @@ a block affine transformation.
 \end{equation}
 The matrix $\kappa$ embeds the smaller parent $k$-dimensional space in the larger child $K$-dimensional
 space, $\kappa^+$ is a left inverse of $\kappa$, and $Z$ is any affine transform.
-\end{lemma}
-Choosing to order larger axes before smaller ones creates a prefix embedding,
-greatly simplifying Eq.~\ref{eq:transformed-curve-intro} and the resulting
-algorithm.
+\end{restatable}
 
 The resulting algorithms support the two main applications
 of Hilbert curves, those in higher dimensions that require closed-form
 expressions and those in lower dimensions where it is important to
 explore locality properties of different curves.
+
+This article counts order of algorithms with a word-\textsc{ram} model for
+points and, in the algorithms section, will address multi-word representations
+of the Hilbert index.
 \begin{itemize}
-  \item A valide gluing path generated in $\Theta(2^n)$ time for all binary cyclic Gray codes.
+  \item A valid gluing path generated in $\Theta(2^n)$ time for all binary cyclic Gray codes.
   \item A family of closed form paths for the \brgc.
   \item A dynamic program to generate paths in $\mathcal{O}(n4^n)$ time.
   \item Encoding and decoding for equal or unequal extents in $\mathcal{O}(M)$
@@ -278,16 +280,16 @@ explore locality properties of different curves.
       time of $\mathcal{O}(m)$ per point.
 \end{itemize}
 These produce a pipeline from generation of Gray code to construction of
-gluing path to Hilbert curve transformation.
+gluing path to Hilbert curve transformation of points.
 
 \subsection{Technical Overview}\label{sec:technical-overview}
 
 \subsubsection{Hilbert curve constraints}
 
-This section tries to find a mathematical statement of the gluing path that
-will allow for work with operators rather than path-finding algorithms in graphs.
 Historically, advances in path construction have come by building intuition
-in two and three dimensions~\cite{butz2006alternative,haverkort2016many}.
+in two and three dimensions~\citep{butz2006alternative,haverkort2016many}.
+Even in lower dimensions, gluing paths besides the one path for the \brgc
+have been found using graph search algorithms.
 For work in higher dimensions, group theoretic approaches emphasized symmetries
 of known solutions~\citep{alber2000multidimensional}, and the success of
 bit-shifting wizardry relied on symmetries of the \brgc~\citep{hamilton2006compact},
@@ -296,10 +298,11 @@ dimensions.
 
 The \brgc is special because each dimension is constructed using a regular
 rule from the previous dimension~\cite{gilbert1958gray}. In order to consider
-Gray codes without that regular rule, the remaining symmetry is that of
+Gray codes without that regular rule, it is necessary to rely on the only remaining
+symmetry, that of
 hypercube automorphisms, the ways to rotate and translate hypercubes. The usual representation of these is a vector of zeros and ones, $V_n\equiv \mathbb{F}_2^n$,
 but Hilbert curve adjacency depends on at least two hypercubes, a parent and
-a child, that form a lattice of finite extent.
+a child, that form a lattice of extent $\{0,1,2,3\}^n$.
 
 The solution is to write coordinates in the finite lattice as functions of
 the parent and child hypercubes while being explicit about embedding
@@ -909,12 +912,7 @@ binary Gray code, generalizing previous work that was limited to the \brgc. This
 will become an $\mathcal{O}(n)$ algorithm where $n$ is the dimension,
 Alg.~\ref{alg:hub-state}, to find a valid path given a random Gray code.
 
-\begin{theorem}[General Existence]
-For any Hamiltonian binary Gray code, there exists a sequence of mismatch states
-satisfying the constraints of Theorem~\ref{thm:reduction} and the boundary
-conditions of Eq.~\ref{eq:mismatch-boundary-conditions}.  As a result,
-a lattice-continuous Hilbert curve exists for every binary Gray code.
-\end{theorem}
+\existencetheorem*
 
 Existence for dimensions $n=1$ and $n=2$ are considered known from previous
 exhaustive enumeration~\cite{alber1998multi,haverkort2016many}. This saturation-style argument
