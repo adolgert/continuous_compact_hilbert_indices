@@ -1897,17 +1897,17 @@ Then use the dynamic program to determine a set of transforms.
 \centering
 \caption{Hilbert Curve Variants for Experiments}
 \label{tab:curve-variants}
-\begin{tabular}{c p{3cm} c c c p{3cm}}
+\begin{tabular}{c c c p{5cm}}
 \hline
-Label & Construction & Gray code & Transforms & Lattice continuous & Notes \\
+Label &  Gray code &  Lattice continuous & Notes \\
 \hline
-Hamilton-CHI & Removal of inactive indices & \brgc & Hamilton's $T_{e,d}$ & No & Algorithm from \citet{hamilton2008compact}. \\
+Hamilton-CHI &  \brgc &  No & Algorithm from \citet{hamilton2008compact}. \\
 \hline
-LC-BRGC & This article & \brgc & Tabular & Yes & Uses \brgc but solves for the transforms \\
+LC-BRGC &  \brgc & Yes & Uses \brgc but solves for the transforms \\
 \hline
-LC-Balanced & This article & Balanced & Tabular & Yes & The best known variant for locality \\
+LC-Balanced &  Balanced &  Yes & The best known variant for locality \\
 \hline
-LC-Random & This article & Random & Tabular & Yes & As a robustness check \\
+LC-Random &  Random &  Yes & As a robustness check \\
 \hline
 \end{tabular}
 \end{table}%
@@ -1934,7 +1934,7 @@ as shown in Fig.~\ref{fig:discontinuities-perimeter-2d}.%
 \centering
 \includegraphics[width=0.5\textwidth]{max_jump_by_max_side_2d}
 \caption{Size of the largest discontinuity by perimeter for 2D domains for Compact Hilbert Indices
-from Hamilton and Rao-Chaplin~\cite{hamilton2008compact}.}
+from \citet{hamilton2008compact}.}
 \label{fig:discontinuities-perimeter-2d}
 \end{figure}
 
@@ -1958,15 +1958,15 @@ $\mathrm{WL}_1$ (Manhattan locality), WBA (bounding box area ratio), WBP (boundi
 Some simple locality measurements in Table~\ref{tab:locality-metrics}
 compute the ratio of a geometric distance
 to distance along the Hilbert index. This will have a natural maximum.
-The metric comes from Gotsman and Lindenbaum~\cite{gotsman1996metric}
-and was applied to Hilbert curves~\cite{haverkort2010locality}.
+The metric comes from \citet{gotsman1996metric}
+and was applied to Hilbert curves~\citep{haverkort2010locality}.
 
 
 \begin{figure}
 \centering\includegraphics[width=0.9\textwidth]{haverkort_distribution.pdf}
 \caption{Given the same domain with extent 256x128x128x128, this shows the Haverkort's
 Chebyshev Locality metric for ten different paths through each of 14 different Gray codes.
-Most fall in line, but there are outliers.\label{fig:haverkort-chebyshev}}
+\label{fig:haverkort-chebyshev}}
 \end{figure}
 
 
@@ -2015,9 +2015,10 @@ Domain & Curve & Block size $B$ & Mean $\frac{\text{bbox}}{B}$ & P95 $\frac{\tex
  & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \bottomrule
 \end{tabular}
-\caption{This is the “indexing application” table. It is more intuitive than
-WBA/WBP
-WBA/WBP and more directly tied to how SFCs are used to build blocks (e.g., R-tree leaves). Haverkort motivates this style of evaluation by grouping consecutive points into blocks and measuring block bounding boxes. Computation: deterministic (no sampling) if you just partition the full curve into consecutive blocks of size B. Report both average and max because seam jumps tend to show up in the max/tails.}
+\caption{These metrics are used to judge the ability of a Hilbert curve to
+group consecutive indices into blocks. They look at either the area of the
+bounding box or the perimeter and characterize use in R-trees or as
+database indexes.}
 \end{table}
 
 % This table is produced by range_query_clustering.c and range_query_format.py
@@ -2026,39 +2027,39 @@ WBA/WBP and more directly tied to how SFCs are used to build blocks (e.g., R-tre
 \begin{table}[htpb]
 \centering
 \label{tab:range-query}
-\begin{tabular}{lrrrrl}
+\begin{tabular}{lrrrr}
 \toprule
-Curve & Query window & Mean clusters & P95 clusters & Max clusters & Method \\
+Curve & Query window & Mean clusters & P95 clusters & Max clusters \\
 \midrule
-Hamilton & 2$\times$2$\times$2$\times$2 & 7.89 & 16 & 16 & sampled \\
-LC-BRGC & 2$\times$2$\times$2$\times$2 & 7.9 & 15 & 16 & sampled \\
-LC-Balanced & 2$\times$2$\times$2$\times$2 & 7.88 & 15 & 16 & sampled \\
-LC-Random & 2$\times$2$\times$2$\times$2 & 7.88 & 14 & 16 & sampled \\
+Hamilton & 2$\times$2$\times$2$\times$2 & 7.89 & 16 & 16 \\
+LC-BRGC & 2$\times$2$\times$2$\times$2 & 7.9 & 15 & 16 \\
+LC-Balanced & 2$\times$2$\times$2$\times$2 & 7.88 & 15 & 16 \\
+LC-Random & 2$\times$2$\times$2$\times$2 & 7.88 & 14 & 16 \\
 \addlinespace
-Hamilton & 4$\times$4$\times$4$\times$4 & 62.52 & 116 & 143 & sampled \\
-LC-BRGC & 4$\times$4$\times$4$\times$4 & 62.29 & 110 & 141 & sampled \\
-LC-Balanced & 4$\times$4$\times$4$\times$4 & 62.5 & 114 & 131 & sampled \\
-LC-Random & 4$\times$4$\times$4$\times$4 & 62.72 & 112 & 138 & sampled \\
+Hamilton & 4$\times$4$\times$4$\times$4 & 62.52 & 116 & 143 \\
+LC-BRGC & 4$\times$4$\times$4$\times$4 & 62.29 & 110 & 141 \\
+LC-Balanced & 4$\times$4$\times$4$\times$4 & 62.5 & 114 & 131 \\
+LC-Random & 4$\times$4$\times$4$\times$4 & 62.72 & 112 & 138 \\
 \addlinespace
-Hamilton & 8$\times$8$\times$4$\times$4 & 187.2 & 348 & 435 & sampled \\
-LC-BRGC & 8$\times$8$\times$4$\times$4 & 187.9 & 343 & 408 & sampled \\
-LC-Balanced & 8$\times$8$\times$4$\times$4 & 187.96 & 353 & 384 & sampled \\
-LC-Random & 8$\times$8$\times$4$\times$4 & 187.94 & 347 & 411 & sampled \\
+Hamilton & 8$\times$8$\times$4$\times$4 & 187.2 & 348 & 435 \\
+LC-BRGC & 8$\times$8$\times$4$\times$4 & 187.9 & 343 & 408 \\
+LC-Balanced & 8$\times$8$\times$4$\times$4 & 187.96 & 353 & 384 \\
+LC-Random & 8$\times$8$\times$4$\times$4 & 187.94 & 347 & 411 \\
 \addlinespace
-Hamilton & 4$\times$4$\times$2$\times$2 & 23.45 & 46 & 64 & sampled \\
-LC-BRGC & 4$\times$4$\times$2$\times$2 & 23.62 & 44 & 60 & sampled \\
-LC-Balanced & 4$\times$4$\times$2$\times$2 & 23.56 & 43 & 53 & sampled \\
-LC-Random & 4$\times$4$\times$2$\times$2 & 23.49 & 43 & 55 & sampled \\
+Hamilton & 4$\times$4$\times$2$\times$2 & 23.45 & 46 & 64 \\
+LC-BRGC & 4$\times$4$\times$2$\times$2 & 23.62 & 44 & 60 \\
+LC-Balanced & 4$\times$4$\times$2$\times$2 & 23.56 & 43 & 53 \\
+LC-Random & 4$\times$4$\times$2$\times$2 & 23.49 & 43 & 55 \\
 \addlinespace
-Hamilton & 8$\times$8$\times$8$\times$8 & 499.52 & 889 & 1156 & sampled \\
-LC-BRGC & 8$\times$8$\times$8$\times$8 & 500.69 & 916 & 1073 & sampled \\
-LC-Balanced & 8$\times$8$\times$8$\times$8 & 503.48 & 947 & 999 & sampled \\
-LC-Random & 8$\times$8$\times$8$\times$8 & 505.23 & 917 & 1077 & sampled \\
+Hamilton & 8$\times$8$\times$8$\times$8 & 499.52 & 889 & 1156 \\
+LC-BRGC & 8$\times$8$\times$8$\times$8 & 500.69 & 916 & 1073 \\
+LC-Balanced & 8$\times$8$\times$8$\times$8 & 503.48 & 947 & 999 \\
+LC-Random & 8$\times$8$\times$8$\times$8 & 505.23 & 917 & 1077 \\
 \bottomrule
 \end{tabular}
 \caption{This is a range query, done by exhaustive enumeration. This counts the number of clusters within a query window, but it doesn't count the size
 of the gaps, so it doesn't differentiate strongly between breaks in locality
-and large adjacency skips~\cite{moon2001analysis}.}
+and large adjacency skips~\citep{moon2001analysis}.}
 \end{table}
 
 
