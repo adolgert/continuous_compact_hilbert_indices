@@ -353,11 +353,13 @@ hub state remains central to the argument.
 
 \subsubsection{Unequal extents}
 
-Hamilton's work on compact Hilbert indices focuses, with each step of the argument,
-on closed-form computation of variables~\citep{hamilton2008compact}. Following
-this argument suggests ordering axes from smallest to largest and defining
-cyclic rotations that are offset by one. The work also refers to the symmetry
-of the \brgc without stating that it is required.
+The idea to apply the mismatch variable to a lattice of unequal extent
+comes from Hamilton's work on compact Hilbert indices~\citep{hamilton2006compact}.
+That work can be opaque becuase it focuses on closed-form solutions at every
+step. If we follow some of the assumptions in that work, such as defining
+rotations that are offset by one, ordering axes from smallest to largest,
+and assuming the \brgc is necessary, then a solution for unequal extents
+is possible but obscured.
 
 The article takes preparatory steps to simplify
 Sec.~\ref{sec:unequal-side-lengths} on unequal extents. By stating early
@@ -369,7 +371,7 @@ is easily added later during implementation.
 
 With those simplifications and the explicit use of an embedding operator to
 place a parent Gray code into a larger dimension child hypercube space,
-it looks like a simple extension to create lattice-continuous compact Hilbert
+the argument looks like a simple extension to create lattice-continuous compact Hilbert
 indices. There is another challenge here in the embedding.
 
 If the gluing path for $n$~dimensions is defined as a sequence of
@@ -388,21 +390,21 @@ a new cyclic automorphism is defined in the $(n+1)$~dimensional space.
 
 \section{Preliminaries}\label{sec:preliminaries}
 \subsection{Hyperrectangle}\label{sec:hyperrectangle}
-Let dimensions $n\ge 1$ and extents $\mathbf{m}=(m_0,\ldots,m_{n-1})\in \mathbb{N}^n$ where
+Let dimensions $n\ge 1$ and ordered extents $\mathbf{m}=(m_0,\ldots,m_{n-1})\in \mathbb{N}^n$ where
 $m_0\ge m_1 \ge \ldots m_{n-1}$ define a hyperrectangle.
 \begin{equation}
   P_n(\mathbf{m})=\prod_{j=0}^{n-1}\left\{0,1,\ldots,2^{m_j}-1\right\}
 \label{eq:hyperrectangle}
 \end{equation}
 The sum of the log of extents is $M=\sum_{j=0}^{n-1}m_j$. If all $\mathbf{m}$ are equal,
-we write, for instance, $P_k(3)$ for a $k$-dimensional lattice with $2^3$ points
+we write, for instance, $P_n(3)$ for a $n$-dimensional lattice with $2^3$ points
 in each dimension.
 
 
 \subsection{Bit plane decomposition}\label{sec:bit-plane-decomposition}
 
 Let $\mathbf{m} = [m_0, \dots, m_{n-1}]$ be the bit-depths of the $n$ dimensions.
-We decompose the space
+Decompose the space
 $P(\mathbf{m})$ into levels $s \in \{1, \dots, m_{\text{max}}\}$, where $s=1$ corresponds
 to the least significant bit.
 
@@ -416,7 +418,7 @@ Let $k_s = |\mathcal{A}_s|$ be the dimensionality of the bit plane at level $s$.
 The level-$s$ bit-plane vector, denoted $\mathbf{b}_s \in \{0,1\}^{k_s}$, is
 constructed by extracting the $(s-1)$-th bit of the coordinate $p_j$ for all
 $j \in \mathcal{A}_s$. If we denote the elements of the active set as
-$\mathcal{A}_s = \{a_1, a_2, \dots, a_{k_s}\}$ where $a_1 \ge a_2 ge \dots$, then:
+$\mathcal{A}_s = \{a_1, a_2, \dots, a_{k_s}\}$ where $a_1 \ge a_2 \ge \dots a_k$, then:
 \begin{equation}
   b_s[i] = p_{a_i}[s-1] \quad \text{for } i = 1, \dots, k_s
 \label{eq:bit-plane-extraction}
@@ -450,7 +452,7 @@ $H(\mathbf{0})=0$ and $H((2^{m_j}-1)\mathbf{e}_j)=2^M-1$ for some axis $j$.
 Recursive algorithms for Hilbert curves partition each level using
 binary hypercubes.
 
-For $n\ge 1$, let $V_n=\mathbb{F}_2^n=\{0,1\}^n$ and identify it with the vertex
+For $n\ge 1$, let $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ and identify it with the vertex
 set of the $n$-dimensional hypercube $Q_n$. This space is equipped with
 addition $\vplus$ which correspond to an XOR operation on bit representations.
 
@@ -466,21 +468,21 @@ if it is of the form $Px\vplus a$ where $P$ is a coordinate permutation
 matrix and $a\in V_n$.
 
 Our main concern, however, will be the orientation of directed edges, where
-a directed edge is a pair of position and direction, $(u\in V_n,a\in \{0,\ldots,n\})$.
+a directed edge is a pair of position and direction, $(u\in V_n,a\in \{0,\ldots,n-1\})$.
 
 \subsubsection{Cyclic Affine Automorphisms}
 Algorithms in Sec.~\ref{sec:construction} will use cyclic affine transformations because they
 are fast to compute.
 \emph{Cyclic affine transformations} consist of a cyclic rotation $\rho$ and
-a translation $e$.
+a translation $u$.
 \begin{equation}
 T(\mathbf{u},a)\circ y=\rho^a \mathbf{y}\vplus u\qquad a\in \mathbb{Z}, \mathbf{u}\in V_n
 \label{eq:cyclic-affine}
 \end{equation}
 A cyclic affine transformation can map any directed edge in $Q_n$ to any other directed edge but
 do not include general permuations of the coordinates. The number of affine automorphisms of the
-hypercube $Q_n$ is $2^nn\!$ versus the cyclic affine maps number $n2^n$. For $n=3$, there are 48~automorphisms
-of the hypercube and 24~cyclic affine maps~\cite{lidl1997finite}.
+hypercube $Q_n$ is $2^nn\!$\claim{automorphisms} versus the cyclic affine maps number \claim{maps}$n2^n$. For $n=3$, there are 48~automorphisms
+of the hypercube and 24~cyclic affine maps~\citep{lidl1997finite}.
 Note that this definition differs from $T_{e,d}$ of Hamilton and
 Rao-Chaplin becuase it rotates by $d$ rather than $d+1$.
 
@@ -500,10 +502,10 @@ good choice for algorithms in Sec.~\ref{sec:construction}.
 
 A \emph{directed-edge-preserving} affine transformation maps the directed edge
 $(\mathbf{0}, \mathbf{e}_0)$ to a specified directed edge $(u, u \vplus \mathbf{e}_a)$.
-This determines the translation ($u$) and one column of the permutation matrix
-($M\mathbf{e}_0 = \mathbf{e}_a$), allowing remaining columns to be any permutation matrix.
+This determines the translation, $u$, and one column of the permutation matrix,
+$M\mathbf{e}_0 = \mathbf{e}_a$, allowing remaining columns to be any permutation matrix.
 
-We use this transform to say that any transform that puts the entry and exit
+We use this directed-edge transform to say that any transform that puts the entry and exit
 of a Gray code in the right place and preserves adjacency will suffice for
 lattice continuity.
 A cyclic affine transformation with $d=a$ and $f=u$ is one such transform.
@@ -511,7 +513,7 @@ A cyclic affine transformation with $d=a$ and $f=u$ is one such transform.
 \subsection{Binary Gray Codes}\label{sec:binary-gray}
 
 A binary Gray code is a Hamiltonian path on $Q_n$ for $n\ge 1$.
-A Gray code as a bijection
+A Gray code is a bijection
 \begin{equation}
   G_n : \{0,1,\ldots,2^n-1\}\rightarrow V_n \quad R_n : V_n\rightarrow \{0,1,\ldots,2^n-1\}
 \label{eq:gray-code-bijection}
@@ -519,16 +521,16 @@ A Gray code as a bijection
 with $R_n=G_n^{-1}$ the rank of a point in $Q_n$. In $V_n$, adjacent Gray codes
 define a unique axis
 \begin{equation}
-  G_n(w) + G_n(w+1)=\mathbf{e}_{d_n(w)}.
+  d_n(w):\quad G_n(w) + G_n(w+1)=\mathbf{e}_{d_n(w)}.
 \label{eq:gray-code-axis}
 \end{equation}
 
 The Hilbert algorithm will use the Gray code rank to determine the visiting
 order within a hypercube. Of particular interest are the rank~$0$ and rank~$2^n-1$
-elements of the hypercube because they determine adjacency as shown in Sec.~\ref{sec:induction}.
+elements of the cyclic hypercube because they are the entry and exit of child hypercubes as shown in Sec.~\ref{sec:induction}.
 
 There are many Gray codes but the rank~$2^n-1$ exit point will always be adjacent
-to the rank~$0$ entry point according to Alber and Niedermeier~\cite{alber2000multidimensional}. It will be convenient to assume a \emph{base frame} defined
+to the rank~$0$ entry point according to \citet{alber2000multidimensional}. It will be convenient to assume a \emph{base frame} defined
 by an origin and a primary axis.
 \begin{equation}
   G_n(0)=\mathbf{0} \quad G_k(2^n-1)=\mathbf{e}_0.
@@ -536,26 +538,25 @@ by an origin and a primary axis.
 \end{equation}
 Every Hamiltonian Gray code ends at a vertex adjacent to where it started, so
 every Hamiltonian binary Gray code can be rotated such that its rank $w=0$
-element is at the origin and its rank $w=2^n-1$ element is at $\mathbf{e}_0$~\cite{caha2006hamiltonian}.
+element is at the origin and its rank $w=2^n-1$ element is at $\mathbf{e}_0$~\citep{caha2006hamiltonian}.
 
-The best-known Gray code, used by Butz and Hamilton among others~\cite{butz2006alternative,hamilton2006compact}, is the \emph{binary-reflected Gray code} (\brgc). This Gray code has a closed-form expression for
-$G_n$, $G_n(w)=w\vplus (w \SHR 1)$, and is
+The best-known Gray code, used by Butz and Hamilton among others~\citep{butz2006alternative,hamilton2006compact}, is the \emph{binary-reflected Gray code} (\brgc). This Gray code has a closed-form expression for $G_n$ and is
 \emph{linear} in $V_n$.
 It's first element is at the origin, but its last element is in $\mathbf{e}_{n-1}$,
 so we will consider it rotated by one, using $T_{\mathbf{0},-1}$, to meet the boundary conditions.
 This rotation of the \brgc is a common, if implicit, assumption that can show up as a $+1$ in
-initial conditions and later transformations~\cite{hamilton2008compact}.
-In the rotated frame, the \brgc is
+initial conditions and later transformations~\citep{hamilton2008compact}.
+Discussions below assume the rotated \brgc,
 \begin{equation}
-  G_n(w) = (w\vplus (w\SHR{} 1))\ROTL{} 1
+  G_n(w) = \rho^1(w\vplus (w\SHR{} 1)).
 \end{equation}
-where $\ROTL$ is a circular left-shift,
-and the step axis for the \brgc uses the count-trailing-zeros function.
+The shift-right operator is denoted $\SHR$ and is not a cyclic affine transform.
+The step axis for the \brgc uses the count-trailing-zeros function.
 \begin{equation}
 d_w = \big(\operatorname{ctz}(w+1)+1\big)\bmod n\quad w\in\{0,\ldots,2^{n}-2\}.
 \label{eq:rotated-step-axis}
 \end{equation}
-This is an offset version of the ``ruler function.'' For even $w$,
+This is an offset version of the ruler function. For even $w$,
 it is always one.
 
 
@@ -587,38 +588,37 @@ $\psi_w$ & Reverse mismatch along the $(w-1)$-th seam of a Gray code \\
 
 \section{Two-level Model and Seam Constraints}\label{sec:hilbert-construction}
 
-Rather than build intuition from two-dimensional and three-dimensional
-Hilbert curves, we start with an explicit construction of a two-level, $k$-dimensional
-lattice. The parent level controls high bits and the child level controls
-low bits. While this construction will later be the state space for algorithms
+We start with an explicit construction of a two-level, $n$-dimensional
+lattice. The parent level controls $n$ high bits and the child level controls
+$n$ low bits. While this construction will later be the state space for algorithms
 to calculate sets of valid paths, here its role is to connect child orientation
 to guarantees of adjacency.
 
 \subsection{Explicit Two-level Construction}\label{sec:two-level-construction}
 Consider a point domain of order $m=2$. Identify the level~2 decomposition
-with a high bit $h\in V_2$ and the level~1 decomposition with a low bit
-$\ell\in V_2$.
+with a high bit $h\in V_n$ and the level~1 decomposition with a low bit
+$\ell\in V_n$.
 
-It helps to be explicit about the embedding. Define a map
-that embeds the 0 and 1 bits of $V_n$, which has the operation $\vplus$,
+It helps to be explicit about the embedding. Define a map, $\iota$,
+that embeds the 0 and 1 bits of $V_n$
 into the integer space of $P_n$ which has addition and multiplication over integers.
 \begin{equation}
-   \iota : V_n \rightarrow P_n(s),\quad \iota\left((b_0,\ldots,b_{n-1}\right)
+   \iota : V_n \rightarrow P_n(2),\quad \iota\left((b_0,\ldots,b_{n-1}\right)
    =(b_0,\ldots,b_{n-1})\label{eq:embed-vk}
 \end{equation}
-For a single bit, $(b\vplus 1) - b = 1-2b$, so it creates a sign change.
 
 We can make a map from $(V_n\times V_n) \rightarrow P_n(2)$.
 \begin{equation}
 x = 2\iota(h) +\iota(\ell) \quad h,\ell \in V_n
 \label{eq:two-level-decomposition}
 \end{equation}
-Rank the high bits with a Gray code so that the sequence
-$h_w=R_k(w)$ for $w\in\{0,\ldots,2^n\}$
+Order the high bits with a Gray code so that the sequence
+$h_w=G_k(w)$ for $w\in\{0,\ldots,2^n-1\}$
 traverses all of the $2^n$ cubes in $P_n(2)$. Let $d_w\coloneqq d_{n}(w)$
 so that $h_{w+1}=h_w\vplus \mathbf{e}_{d_w}$.
 
-There will be an entry, $u_w\in V_k$, and exit, $v_w\in V_n$, vertex for the $2^n$ points within the same high bit. Both $u_w$ and $v_w$ are low bits in the same orientation as all of $P_n(2)$.
+There will be an entry, $u_w\in V_k$, and exit, $v_w\in V_n$, vertex for the $2^n$ low points within the same high bit. Both $u_w$ and $v_w$ are low bits in the
+same orientation space as all of $P_n(2)$.
 As described in Sec.~\ref{sec:binary-gray}, the exit corner is a unit step $a_w$ from
 the entrance corner. In the context of $P_n(2)$, we consider them in coordinate space.
 \begin{equation}
