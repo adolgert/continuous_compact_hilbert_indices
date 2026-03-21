@@ -337,7 +337,7 @@ curves in higher dimensions~\citep{haverkort2016many,franco2018alternative}.
 The multiplicity of curves suggests a saturation-style argument. Find a part
 of the space of mismatch states that maximizes the allowed number of next
 states.
-Sec.~\ref{sec:existence} calls that state the \emph{hub state.} 
+Sec.~\ref{sec:existence} calls that state the \emph{hub state.}
 
 The intuition behind the hub state is that when the mismatch variable is
 all ones, it correspondes to entering each child hypercube closer to the middle
@@ -382,7 +382,7 @@ to calculate.
 
 The solution to this problem is to recognize that, although cyclic automorphisms
 are used in group-theoretic treatments for their symmetries~\citep{alber2000multidimensional} and computationally for their efficiency,
-the gluing path constrains only the entry and exit vertices and any 
+the gluing path constrains only the entry and exit vertices and any
 transform that places these correctly will suffice. The embedding step
 for unequal axes can be applied to the entry and exit vertices from which
 a new cyclic automorphism is defined in the $(n+1)$~dimensional space.
@@ -652,12 +652,12 @@ In Sec.~\ref{sec:directed-edges} we will describe how to find paths $(u_w, a_w)$
 consistent with the given Gray code's $d_w$.
 
 Eq.~\ref{eq:glue-low} guarantees lattice continuity across seams given a set
-of exits that are one unit vector away from the entry. Every Hamiltonian Gray code
+of exits that are one unit vector away from the entry. Every yclic Gray code
 has a neighboring exit and entry, so we can always construct a
-table of directed edge-preserving affine transformations from a low-bit Gray code
+table of directed edge-preserving affine transformations, $\mu_w$ from a low-bit Gray code
 to its path-aligned orientation.
 \begin{equation}
-  \mu_w(\mathbf{0})=u_w,\quad \mu_w(\mathbf{e}_0) = u_w\vplus \mathbf{e}_{a_w}
+  \mu_w\mathbf{0}=u_w,\quad \mu_w\mathbf{e}_0 = u_w\vplus \mathbf{e}_{a_w}
 \label{eq:orientation-family}
 \end{equation}
 This is a transform from a child space $V'_n$ to a parent space $V_n$ that aligns
@@ -669,7 +669,8 @@ The resulting coordinate map now uses the path transform.
 \end{equation}
 This transform ensures the Hilbert index, $t$, remains lattice-continuous.
 The Hilbert transform requires two Gray codes which may be the same,
-one for the parent and one for the child level.
+one for the parent and one for the child level. Together these define the
+Hilbert index.
 \begin{equation}
   t(x)=2^nR(h) + R'(\ell')
 \label{eq:hilbert-index-composition}
@@ -679,9 +680,10 @@ continuous. When the curve crosses to a different high coordinate,
 \begin{equation}
 \begin{aligned}
 t(x_{\text{exit}}) & = 2^n R(h_w) + R'(\mathbf{e}_0)= 2^n R(h_w)+2^n-1\\
-t(x_{\text{entry}}) & = 2^n R(h_{w+1}) + R'(\mathbf{0})=2^n (R(h_w) + 1)
+t(x_{\text{entry}}) & = 2^n R(h_{w+1}) + R'(\mathbf{0})=2^n (R(h_w) + 1),
 \end{aligned}
 \end{equation}
+so they are adjacent.
 
 We haven't yet discussed how to find solutions for $(u_w, a_w)$ because
 Eq.~\ref{eq:x-in-out-seam} mixes the high bits and low bits. What we need
@@ -691,21 +693,21 @@ is a way to combine the two frames of reference.
 \section{Reduction of Lattice Continuity to Mismatch States}\label{sec:directed-edges}
 
 The problem of ensuring lattice continuity from one level to the next
-is seen as a tiling problem~\cite{haverkort2016many}. Given a Gray code,
+is seen as a tiling problem~\citep{haverkort2016many}. Given a Gray code,
 choose the set of transforms $\mu_w$ that glue the curve together.
 The most elegant solution
 to this tiling problem relies on symmetries of the \brgc, but that applies
-only to the \brgc~\cite{hamilton2008compact}. Another approach is to construct
+only to the \brgc~\citep{hamilton2008compact}. Another approach is to construct
 explicit directed graphs on the vertices of $P_n(2)$ and solve for all paths
-through those graphs~\cite{franco2025pareto}. We show here that this gluing
-problem is isomorphic to a constrained walk in the hypercube $Q_{n}$.
+through those graphs~\citep{franco2025pareto}. We show here that this gluing
+problem can be reduced to a constrained walk in the hypercube $Q_{n}$.
 
 \subsection{Mismatch for Equal Extents}\label{sec:mismatch}
 
 When we first tried to reason about the seam constraint Eq.~\ref{eq:glue-low} directly, the geometry was hard to
 see because the equation mixes two coordinate frames.
-The term $h_w$ is a global description (which subcube we are in),
-while $u_w$ is a local description (which corner of that subcube we use).
+The term $h_w$ is a global description (which subcube),
+while $u_w$ is a local description (which corner of that subcube).
 Across a seam, however, the lattice does not care about these two pieces separately.
 It only cares about their relative alignment.
 
@@ -782,9 +784,9 @@ $h_{w+1}=h_w\vplus\mathbf{e}_{d_w}$ and the gluing rule Eq.~\ref{eq:glue-low}:
 \label{eq:mismatch-walk-derivation}
 \end{align}
 For the face constraint Eq.~\ref{eq:s-face}, recall from Eq.~\ref{eq:seam} that the seam vertex
-\((h_{w+1},\ell^{\mathrm{in}}_{w+1})\) lies on the shared face orthogonal to axis $d_w$.
+\((h_{w+1},u_{w+1})\) lies on the shared face orthogonal to axis $d_w$.
 In the two-bit decomposition along that axis, being on the shared face means the low bit is the complement of the high bit: $(u_{w+1})_{d_w} = 1-(h_{w+1})_{d_w}$.
-Over $\mathbb{F}_2$ this is $(u_{w+1})_{d_w} \vplus (h_{w+1})_{d_w}=1\), i.e.
+Over $V_2$ this is $(u_{w+1})_{d_w} \vplus (h_{w+1})_{d_w}=1\), i.e.
 \((\chi_{w+1})_{d_w}=1$.
 \end{proof}
 
@@ -794,12 +796,12 @@ half of the vertices.
 
 \section{Lattice Continuity}\label{sec:induction}
 
-We just demonstrated a concrete construction of a two-level curve.
-The same two-level seam geometry repeats independently in every bit plane.
+The previous section made a concrete construction of a two-level curve.
+The same seam geometry repeats independently in every bit plane.
 Here we use the mechanics of $V_n$ and $P_n(s)$ to lift the path of
 a two-level curve to an inductive step from level $s$ to level $s+1$.
 
-Again we define a high and low, but the low is in $P_n(s)$. 
+Again define a high and low, but the low is in $P_n(s)$.
 The coordinate uses this embedding.
 \begin{equation}
 x = 2^s\iota(h) + \iota(\ell)\quad h\in V_n, \ell\in P_n(s),
@@ -807,8 +809,8 @@ x = 2^s\iota(h) + \iota(\ell)\quad h\in V_n, \ell\in P_n(s),
 \end{equation}
 
 \begin{definition}[Lifted Affine Transform]
-Let $\mu_w$ be a directed-edge-preserving affine transformation on $V_n$. We define the
-lifted transform $\tilde{\mu}_w$ action on a point $l\in P_n(s)$ as the application of $\mu_w$ to
+Let $\mu_w$ be a directed-edge-preserving affine transformation on $V_n$. The
+lifted transform $\tilde{\mu}_w$ acts on a point $l\in P_n(s)$ by applying $\mu_w$ to
 each bit plane $b_j(l)$ independently.
 \begin{equation}
   \tilde{\mu}_{w}(\ell) = \sum_{j=0}^{s-1}2^j \iota(\mu_{w}(b_j(\ell)))
@@ -873,10 +875,9 @@ We showed in Sec.~\ref{sec:mismatch} that $(h_{w+1})_{d_w}=(u_{w+1})_{d_w}+1$. T
 This means we can take the difference of the two equations in Eq.~\ref{eq:x-in-out-seam} resulting
 in Eq.~\ref{eq:unit-step}.
 
-For the boundary conditions,
-At the origin,
+For the boundary conditions at the origin,
 \begin{equation}
-  x^{in}=2^s\iota(h_0)+\tilde{\mu}_w(u_0)=\mathbf{0}+\sum_{j=1}^{2-1}2^j\iota(\mathbf{0})=0
+  x^{in}=2^s\iota(h_0)+\tilde{\mu}_w(u_0)=\mathbf{0}+\sum_{j=1}^{2-1}2^j\iota(\mathbf{0})=0.
   \label{eq:origin-induction}
 \end{equation}
 At the exit, denote the last Gray curve element with $w=-1$.
@@ -895,7 +896,7 @@ exit from one high bit and the entry to the next.
 \end{aligned}
 \label{eq:induct-index}
 \end{equation}
-We applied the definition of a Gray rank to the second line.
+The second line applied the definition of a Gray rank.
 
 This induction step showed that the rotation and placement of sub-hypercubes
 in a Hilbert curve is controlled entirely by the application of the table
@@ -907,27 +908,27 @@ will rely on $\mu_w$.
 
 \section{Existence for any Gray Code}\label{sec:existence}
 
-We present a universal construction that generates lattice-continuous Hilbert curves for any
+This seciton presents a universal construction that generates lattice-continuous Hilbert curves for any
 binary Gray code, generalizing previous work that was limited to the \brgc. This argument
-will become an $\mathcal{O}(n)$ algorithm where $n$ is the dimension,
+will become an $\mathcal{O}(2^n)$\claim{hub-alg} algorithm where $n$ is the dimension,
 Alg.~\ref{alg:hub-state}, to find a valid path given a random Gray code.
 
 \existencetheorem*
 
-Existence for dimensions $n=1$ and $n=2$ are considered known from previous
-exhaustive enumeration~\cite{alber1998multi,haverkort2016many}. This saturation-style argument
+Existence for dimensions $n=1$ and $n=2$ is considered known from previous
+exhaustive enumeration~\citep{alber1998multi,haverkort2016many}. This saturation-style argument
 focuses on $n=3$ and above.
 
-To prove existence, we provide a constructive algorithm. We define a
+To prove existence, we provide a constructive algorithm. Define a
 \emph{hub state,\/} (the all-ones state, $\mathbf{1}$) representing maximal
 freedom for choice of the next axis, $a_{w+1}$. We show that for any Gray code
-we can construct a valid mismatch path that walks from the origin to the hub
-state and simultaneously from the exit back to the hub state. We then prove that
-these two partial paths can be bridged. We start with a tool to walk backwards
+there is a valid mismatch path that walks from the origin to the hub
+state and simultaneously from the exit back to the hub state. Then prove that
+these two partial paths can be bridged. Start by defining a tool to walk backwards
 from the exit boundary condition.
 
 \begin{definition}[Reverse Mismatch]\label{def:reverse-mismatch}
-A reverse mismatch, $\psi_w\coloneqq h_w\vplus v_w\in V_n$, enforces seam constraints
+A reverse mismatch, $\psi_w\equiv h_w\vplus v_w\in V_n$, enforces seam constraints
 when
 \begin{equation}
 \begin{aligned}
@@ -985,20 +986,19 @@ are connected by a path in $Q_{n-1}$ that obeys the seam relation on $\chi_w$, E
 \end{lemma}
 \begin{proof}
 Start at a hub state at $w$, and consider the next two steps. Every Gray code will require $d_{w+1}$
-and $d_{w+2}$ be in different direction. In $n\ge 3$, there is always at least one free axis which
+and $d_{w+2}$ be in different directions. In $n\ge 3$, there is always at least one free axis which
 can be turned off and back on in order to arrive at the hub state again.
 
 Parity ensures arrival at the second hub state at $w=2^n-n$. There are a total of
-$2^n-1$ steps. There are $k$ to the hub from each end, but the reverse mismatch corresponds
+$2^n-1$ steps. There are $n$ to the hub from each end, but the reverse mismatch corresponds
 to the forward mismatch across the seam. That leaves
 $2^n-1-(2n-1)=2^n-2n$ steps which is an even number for all $n>0$.
 \end{proof}
 
-Note what isn't in this argument. It does not rely on symmetries of the \brgc~\cite{hamilton2008compact}.
+Note what isn't in this argument. It does not rely on symmetries of the \brgc~\citep{hamilton2008compact}.
 It relies on symmetries of $P_n(m)$ as expressed by constraints in $Q_n$.
 Given the existence of a walk in two levels, we can
-extend it to unequal extents and turn the existence proof above
-into a runtime algorithm.
+turn the existence proof above into a runtime algorithm and extend it to unequal extents.
 
 
 \section{Unequal Side Lengths}\label{sec:unequal-side-lengths}
@@ -1034,7 +1034,7 @@ bit will traverse only over $k$ dimensions.
 \end{aligned}
 \label{eq:unequal-gluing-steps}
 \end{equation}
-Meanwhile $a_w$ can tranverse the larger set of $K$ dimensions.
+Meanwhile $a_w$ can traverse the larger set of $K$ dimensions.
 
 The gluing constraint for unequal axes mirrors Eq.~\ref{eq:glue-low}.
 \begin{equation}
@@ -1047,7 +1047,7 @@ $a_w$ may traverse the new axes and $d_w$ is limited to embedded dimensions.
 
 Compare this embedding with the Compact Hilbert Indices, which uses
 suffix embedding that is designed to match the entry and exit vertices
-of the traditional \brgc curve~\cite{hamilton2008compact,hamilton2006compact}.
+of the traditional \brgc curve~\citep{hamilton2008compact,hamilton2006compact}.
 There the cyclic affine transform, $T(\mathbf{u}_w, a_w)$, was defined in the parent
 space but applied in the child embedding without transformation, leading
 to discontinuities. Here, the combination of adopting a uniform convention
@@ -1081,7 +1081,7 @@ Transforms from the equal side length solution remain valid for the unequal
 side solution and that reuse is direct because the set of $\mathbf{e}_{a_w}$ that
 constrain a path don't change.
 
-\begin{lemma}[Reuse of Equal-dimension Hilbert Curves]
+\begin{lemma}[Reuse of Equal-dimension Hilbert Curves]\label{lem:reuse-of-curves}
 If a set of transforms $\mu_w$ defines a path for an equal-dimension Hilbert
 curve, then it defines a family of paths for unequal dimensions of defined by
 a block affine transformation.
@@ -1109,48 +1109,44 @@ matrix $Z$. Here, the left inverse is a projection from $K$ to $k$.
 \end{equation}
 \end{proof}
 
-The previous argument for adjacency relies on how $\mu_w$ treats the boundary
-conditions in Eq.~\ref{eq:lifted-transform-applied}. This is why we say the minimal
-form of $\mu_w$ is a directed-edge-preserving transform. In practice, we will default,
-in the equal-sided case, to using a cyclic affine transform for $\mu_w$ where the transform
-is in $k$ dimensions. In the unequal-sided case, we will use a cyclic affine transform
-for $\mu_w$ where the transform is in the larger $K$ dimensions. Note that embedding
-the smaller cyclic affine transform in the larger space does not result in a
-cyclic affine transform. However, despite the beauty of the cyclic affine transform
-and the computational efficiency,
-it was never a requirement to use that transform, only that the entry and exit
-be adjacent to their neighbors.
+Given a cyclic transform in the smaller space, Lemma~\ref{lem:reuse-of-curves} would embed that into the larger space as a transform that rotates only some axes leaving
+others fixed. The result is not a cyclic transform in the larger space. However,
+if we consider the path $\mu_w^{\text{small}}$ to be the directed-edge-preserving
+affine transform, then $\mu_w^{\text{large}}$ is another directed-edge-preserving
+transform. As a computational choice, we can implement it using a cyclic transform
+that rotates all of the axes in the larger space.
 
 
 \section{Automated Generation of Curves}\label{sec:automated-generation}
 
 Sec.~\ref{sec:existence} showed that the transforms $\mu_w$ that define a path
-are isomorphism constrained walks on $Q_n$ and that there always exists at least one
-such set of transforms. This section uses that isomorphism to write an explicit linear-time algorithm
+are constrained walks on $Q_n$ and that there always exists at least one
+such set of transforms. This section uses that mismatch to write an explicit linear-time algorithm
 to find one curve for any Gray code, and to solve for every possible curve
 for a given Gray code, and to construct new
 closed-form curves for the \brgc.
 
 \subsection{Gray Codes}\label{sec:gray-codes}
 
-The Hilbert curve algorithm uses Gray codes as a bijection $\mathbb{Z}\leftrightarrow V_n$
-and for predefined seam directions $d_w$. In order to emphasize that Hilbert curves
+The choice of Gray code contributes to the Hilbert curve both
+a bijection $\mathbb{Z}\leftrightarrow V_n$
+and predefined seam directions $d_w$. In order to emphasize that Hilbert curves
 exist for \emph{any} Gray code, Sec.~\ref{sec:experimental-validation} uses
-balanced Gray codes~\cite{bhat1996balanced}, Knuth's Theorem-D and Corollary-B~\cite{knuth2004art},
+balanced Gray codes~\citep{bhat1996balanced}, Knuth's Theorem-D and Corollary-B~\citep{knuth2004art},
 random Gray codes, and the \brgc.
 
 One kind of random Gray code relies on affine transformations of the \brgc. Instead, we construct random Gray
-codes with iterative backtracking where candidates are ranked by Warnsdorff degree~\cite{harofteh2026spin}.
+codes with iterative backtracking where candidates are ranked by Warnsdorff degree~\citep{harofteh2026spin}.
 If the algorithm doesn't converge
 within ten thousand iterations, it can be more efficient to start the search again
 than allow it to continue to backtrack. While this can be expensive, even
-for smaller dimensions~\cite{rubin1974search,kreher1999combinatorial}, finding
+for smaller dimensions~\citep{rubin1974search,kreher1999combinatorial}, finding
 new Gray codes in ten dimensions takes less than a second.
 
 For smaller dimensions, Gray codes can be stored in tables, but the $2^n$ size quickly
-becomes large~\cite{lawder2000calculation}. Beyond 12~or 14~dimensions, the \brgc is the
+becomes large~\citep{lawder2000calculation}. Beyond 12~or 14~dimensions, the \brgc is the
 first choice because it has a closed form, but both of Knuth's constructions will generate
-a higher-dimensional Gray code from a lower-dimensional Gray code, making them reasonably
+a higher-dimensional Gray code from a lower-dimensional Gray code, making them
 efficient for high-dimensional, random constructions if needed.
 
 
@@ -1238,7 +1234,7 @@ Bradley and Jahn defined families of Hilbert curves they call ``bubble'' and
 ``ring.'' Like Alg.~\ref{alg:hub-state}, they are prescriptions for
 linear-time generation of curves, but they apply only to the \brgc
 because they have no way to meet the exit boundary conditions
-for a general Gray code~\cite{bradley2022behaviour}.
+for a general Gray code~\citep{bradley2022behaviour}.
 
 
 \subsection{Dynamic Program}\label{sec:dynamic-program}
@@ -1268,7 +1264,7 @@ a feasibility check for each next state, according to the constraints on
 mismatch steps. Store reachable states and the axis that led to them.
 The terminal condition enforces that the final corner is one axis
 away from the origin through
-the condition $\text{wt}(s_{\text{final}})=1$ on the Hamming weight.
+the condition $\text{wt}(\chi_{2^n-1})=1$ on the Hamming weight.
 Once the final
 valid state is found, walk backwards to reconstruct allowed sequences
 of cyclic affine transitions.
@@ -1397,13 +1393,13 @@ hub state path.
 
 \subsubsection{Hub-State Path for the BRGC}\label{sec:brgc-hub-state}
 
+Ruler-based paths tend to enter near the outside of the hypercube
+while hub state paths enter near the inside of the hypercube, so they
+may be a valuable alternative for locality properties.
+
 The hub-state construction of Alg.~\ref{alg:hub-state} allows arbitrary
 choices among free axes. For the rotated \brgc, the ruler-function structure
 of the seam directions
-\begin{equation}
-  d_w = \bigl(\operatorname{ctz}(w+1)+1\bigr)\bmod n
-\label{eq:brgc-hub-step-axis}
-\end{equation}
 makes those choices deterministic. This yields a closed-form
 hub-state path.
 
@@ -1415,8 +1411,8 @@ For \(r\in\{0,\ldots,n-1\}\), define the \emph{prefix mask}
 \label{eq:prefix-mask}
 \end{equation}
 with \(\operatorname{pref}(0)=\mathbf 0\).
-In a machine-word implementation, \(\operatorname{pref}(r)\) is a contiguous mask
-rather than a loop over axes.
+In a machine-word implementation, $\operatorname{pref}(r)$ is a contiguous mask
+rather than a loop over axes, $\text{pref}(r)=((1\SHL r)-1)\SHL 1$.
 
 \begin{proposition}[Closed-form BRGC hub-state path]\label{prop:brgc-hub-path}
 Let \(n\ge 3\), let \(N\coloneqq 2^n\), and write \(\mathbf 1=(1,\ldots,1)\in V_n\).
@@ -1530,39 +1526,37 @@ Eq.~\ref{eq:mismatch-recovery}:
 \end{equation}
 
 \begin{algorithm}
-\caption{Closed-form BRGC Hub-State Curve}
-\label{alg:brgc-hub-state}
+\caption{Mismatch Variable}\label{alg:mismatch_variable}
 \begin{algorithmic}[1]
-\Require Dimension \(n\ge 3\)
-\Ensure Mismatch sequence \(\chi_w\), child entries \(u_w\), and exit axes \(a_w\)
-
-\State \(N \gets 2^n\)
-\State \(c \gets n \bmod 2\)
-
-\For{\(w=0\) \textbf{to} \(N-1\)}
-    \If{\(0 \le w \le n-1\)}
-        \State \(\chi_w \gets \operatorname{pref}(w)\)
-    \ElsIf{\(n \le w \le N-n\)}
-        \State \(\delta \gets (w-n)\bmod 2\)
-        \State \(\chi_w \gets \mathbf 1 \vplus \delta\,\mathbf e_c\)
+\Require Dimension $n\ge 1$, index $w\in\{0,\ldots,2^n-1\}$
+\Function{Mismatch}{$w, n$}
+    \State $N \gets 2^n$,\; $c \gets n \bmod 2$
+    \If{$w \le n-1$}
+        \State \Return $\operatorname{pref}(w)$
+    \ElsIf{$w \le N-n$}
+        \State \Return $\mathbf{1} \vplus \bigl((w-n)\bmod 2\bigr)\,\mathbf{e}_c$
     \Else
-        \State \(\chi_w \gets \operatorname{pref}(N-w)\)
+        \State \Return $\operatorname{pref}(N-w)$
     \EndIf
-\EndFor
-
-\For{\(w=0\) \textbf{to} \(N-1\)}
-    \State \(h_w \gets G_n(w)\)
-    \State \(u_w \gets h_w \vplus \chi_w\)
-    \If{\(w < N-1\)}
-        \State \(a_w \gets\) the unique axis with \(\chi_{w+1}=\chi_w\vplus \mathbf e_{a_w}\)
-    \Else
-        \State \(a_{N-1} \gets 1\)
-    \EndIf
-\EndFor
-
-\State \Return \((u_w,a_w)\)
+\EndFunction
 \end{algorithmic}
 \end{algorithm}
+
+\begin{algorithm}
+\caption{Single-Index BRGC Hub-State Lookup}
+\label{alg:brgc-hub-state}
+\begin{algorithmic}[1]
+\Require Dimension $n\ge 3$, index $w\in\{0,\ldots,2^n-1\}$
+\Ensure Child entry $u_w$ and exit axis $a_w$
+\State $\chi_w \gets \Call{Mismatch}{w,\, n}$
+\State $u_w \gets \bigl(w \vplus (w \SHR 1)\bigr) \vplus \chi_w$
+\If{$w < 2^n - 1$}
+    \State $a_w \gets \operatorname{ctz}\!\bigl(\chi_w \vplus \Call{Mismatch}{w+1,\, n}\bigr)$
+\Else
+    \State $a_w \gets 1$
+\EndIf
+\State \Return $(u_w,\, a_w)$
+\end{algorithmic}                                                                         \end{algorithm}
 
 \begin{example}[Hub-state BRGC path in four dimensions]
 Let \(n=4\). Then \(N=16\) and \(c=0\), so the bridge toggles the \(0\)-axis.
@@ -1605,7 +1599,7 @@ so Eq.~\ref{eq:brgc-hub-recovery} gives
 \section{Construction}\label{sec:construction}
 
 
-\subsection{Encode and decode}\label{sec:encode-decode}
+\subsection{Encode and decode equal axes}\label{sec:encode-decode}
 
 This is a recursive algorithm that starts at the level $s=m$ and progresses
 to level $s=1$. The state at each level is defined by the
@@ -1615,7 +1609,7 @@ planes at once. This is a bit-matrix transpose algorithm.
 The number of operations in this algorithm, assuming each $V_n$ fits in a machine word, is
 $\Theta(\sum_{i=0}^{n-1}m_i)$, where $m_i$ is $\log_2$ of the extent and
 $n$ is the dimension. In practice, this would use divide-and-conquer
-to reduce operation count~\cite{lin2013bit,eklundh2006fast}.
+to reduce operation count~\citep{lin2013bit,eklundh2006fast}.
 The algorithm to gather points, Alg.~\ref{alg:gather-points}, swaps the roles
 of $p_i$ and $b_s$ but is the same in all other aspects.
 
@@ -1628,17 +1622,11 @@ Gray rank.
 \end{equation}
 The cyclic affine automorphism, $T_k(\mathbf{u}, a)$, where $k$ is the dimension
 at this level, becomes a short bit-shifting equation in code.
-Call the $k$-bit mask $c_k$. Using $|$ for OR, $\&$ for AND, $\%$ for a non-negative modulo, and $\gg$ for
-right-shift,
-\begin{equation}
-   T_k(\mathbf{u},a)\circ y=\rho^{a} \mathbf{y} + \mathbf{u} \mapsto (((y|(y\ll a)) \gg (a\% k)) \mathbin{\&} c_k) \oplus u.
-\end{equation}
-This has six integer operations if values fit into native integers.
 
 The encoding algorithm, Alg.~\ref{alg:point-to-index},
 starts with the identity as the transform, $\pi$. As it works from the highest
 level to the lowest, the transform for each level has a loop dependency
-on the previous transform. The update, $\pi\leftarrow T_k(\mathbf{u}_w,a_w)\circ \pi$, uses
+on the previous transform. The update, $\pi\leftarrow \pi\circ T_k(\mathbf{u}_w,a_w)$, uses
 the tables computed in Sec.~\ref{sec:automated-generation}. Here, we annotate
 those tables with the dimension of active axes at each level $s$.
 
@@ -1649,8 +1637,7 @@ mixed-radix Hilbert index. The last step is to update the rotation
 state, $\pi$, for the child level.
 
 The number of levels is $m_{\text{max}}$, and the cyclic affine transforms
-work in $k$ dimensions, but those $k$-dimensional transforms use
-4--5~integer operations if the dimensions fit within a machine word.
+work in $k$ dimensions, but those $k$-dimensional transforms fit within a machine word.
 We can decompose the inner loop into three cyclic affine transforms (because
 even the Hilbert index update can be expressed as a rotation and addition),
 and computation of the Gray rank, which may be a table lookup or
@@ -1664,8 +1651,8 @@ will dominate. It is also common to use a multi-word Hilbert index, in which
 case shifting the values in the index require an operation per word.
 
 We aren't trying to optimize the functions here, as was done in
-Jia et al which groups operations for several levels~\cite{jia2025efficient} and Chen et al.
-which focuses on optimizing the 2D case~\cite{chen2007new}.
+Jia et al which groups operations for several levels~\citep{jia2025efficient} and Chen et al.
+which focuses on optimizing the 2D case~\citep{chen2007new}.
 
 Decoding is similar. The recursion and state are the same. At each level,
 extract from the Hilbert index the rank, $w_s$ for this level. Find the coordinate
@@ -1692,7 +1679,7 @@ gather to points. The order of both matches that of the encoding loop.
     \State $k_s \gets k_s- 1$
   \EndWhile
   \For{$i=0 \textbf{ to } k_s-1$}
-    \State $b[s] \gets b[s] \; | \; (((p[i] \gg s) \;\& \; 1) \ll i)$ \Comment{Shift bit to position $i$}
+    \State $b[s] \gets b[s] \; | \; (((p[i] \SHR s) \;\& \; 1) \SHL i)$ \Comment{Shift bit to position $i$}
   \EndFor
 \EndFor
 \State \Return b
@@ -1700,8 +1687,8 @@ gather to points. The order of both matches that of the encoding loop.
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Gather Bit Planes to Points}                                                                                           
-\label{alg:gather-points}                                                            
+\caption{Gather Bit Planes to Points}
+\label{alg:gather-points}
 \begin{algorithmic}[1]
 \Require Bit-plane array $b$ of size $s_{\text{max}}$.
 \Require Dimension $n$.
@@ -1714,7 +1701,7 @@ gather to points. The order of both matches that of the encoding loop.
     \State $k_s \gets k_s - 1$
   \EndWhile
   \For{$i = 0$ \textbf{ to } $k_s-1$}
-    \State $p[i] \gets p[i] \; | \; (((b[s] \gg i) \;\& \; 1) \ll s)$ \Comment{Shift bit to position $s$}
+    \State $p[i] \gets p[i] \; | \; (((b[s] \SHR i) \;\& \; 1) \SHL s)$ \Comment{Shift bit to position $s$}
   \EndFor
 \EndFor
 \State \Return $p$
@@ -1742,7 +1729,7 @@ gather to points. The order of both matches that of the encoding loop.
 
     \State $t \gets 2^k\:t + w$ \Comment{Accumulate in h}
 
-    \State $\pi \gets \pi\circ\mu_k(w)$ \Comment{Update orientation for the next sub-hypercube}
+    \State $\pi \gets \pi\circ T_k(\mu_k(w))$ \Comment{Update orientation for the next sub-hypercube}
 \EndFor
 
 \State \Return $t$
@@ -1770,7 +1757,7 @@ gather to points. The order of both matches that of the encoding loop.
 
     \State $b_s \gets \pi(v)$ \Comment{Rotate to parent frame}
 
-    \State $\pi \gets \pi\circ\mu_k(w)$ \Comment{Update orientation for the next sub-hypercube}
+    \State $\pi \gets \pi\circ T_k(\mu_k(w))$ \Comment{Update orientation for the next sub-hypercube}
 \EndFor
 
 \State $p \gets \text{Gather}(b, \mathbf{m})$ \Comment{Assemble bit-planes into point}
@@ -1806,17 +1793,17 @@ The most expensive part of the calculation is reconstructing points before
 emitting them.
 
 Compare the Scatter-Delta algorithm~\ref{alg:scatter-delta} with the Gather algorithm.
-Where Gather uses an or-equals, scatter uses xor-exals. Where gather sets all axes,
+Where Gather uses an or-equals, scatter uses xor-equals. Where gather sets all axes,
 the Scatter-Delta acts only on axes where the $\Delta$ bit is set.
 
-\begin{algorithm}            
+\begin{algorithm}
 \caption{Scatter-Delta}
-\label{alg:scatter-delta}                                                                                                
+\label{alg:scatter-delta}
 \begin{algorithmic}[1]
-\Require Point coordinates $p$, active count $k$, level $s$, delta plane $\Delta b$.                            
-\For{$j = 0$ \textbf{ to } $k-1$}                                                    
-  \If{$((\Delta b \gg j) \;\&\; 1) \neq 0$}
-    \State $p[j] \gets p[j] \oplus (1 \ll (s-1))$ \Comment{Toggle bit $s-1$ of active axis $j$}
+\Require Point coordinates $p$, active count $k$, level $s$, delta plane $\Delta b$.
+\For{$j = 0$ \textbf{ to } $k-1$}
+  \If{$((\Delta b \SHR j) \;\&\; 1) \neq 0$}
+    \State $p[j] \gets p[j] \oplus (1 \SHL (s-1))$ \Comment{Toggle bit $s-1$ of active axis $j$}
   \EndIf
 \EndFor
 \end{algorithmic}
@@ -1837,7 +1824,7 @@ the Scatter-Delta acts only on axes where the $\Delta$ bit is set.
 
 \State \Comment{Pre-calculate initial stack (downward pass)}
 \For{$s = m_{\max}$ \textbf{downto} $1$}
-    \State $\pi_{s-1} \gets \mu_{A_s}(w_s) \circ \pi_s$
+    \State $\pi_{s-1} \gets T_k(\mu_{A_s}(w_s)) \circ \pi_s$
 \EndFor
 
 \State $H \gets 0$
@@ -1861,14 +1848,14 @@ the Scatter-Delta acts only on axes where the $\Delta$ bit is set.
     \For{$s = L$ \textbf{downto} $1$}
         \State $k \gets A_s$
         \State $v \gets G(w_s)$ \Comment{New geometric vector}
-        
+
         \State $b_{\text{new}} \gets \pi_s(v)$ \Comment{Orient to parent frame}
-        
+
         \State $\Delta b \gets b_{\text{new}} \oplus b_s$ \Comment{Calculate XOR difference}
         \State $p \gets \text{Scatter-Delta}(p, k, s\Delta b)$ \Comment{Differential update of coordinates}
-        
+
         \State $b_s \gets b_{\text{new}}$ \Comment{Update stored bit-plane}
-        \State $\pi_{s-1} \gets \mu_k(w_s) \circ \pi_s$ \Comment{Update child orientation}
+        \State $\pi_{s-1} \gets T_k(\mu_k(w_s)) \circ \pi_s$ \Comment{Update child orientation}
     \EndFor
 \EndLoop
 \end{algorithmic}
@@ -1884,7 +1871,7 @@ for consecutive points, but there is less benefit.
 
 If we were to stream through all points in $P_k(\mathbf{m})$ in a simple
 for-loop over axes, the average number of bits that would change with each
-increment is approximately two~\cite{cormen2009a}.
+increment is approximately two~\citet{cormen2009a}.
 \begin{equation}
 \frac{2^{nm+1}-2-nm}{2^{nm}-1}=2-\frac{nm}{2^{nm}-1}\approx 2
 \end{equation}
@@ -1894,14 +1881,13 @@ but most of the expense lies in reconstructing the Hilbert index from bit planes
 \section{Experimental Validation}\label{sec:experimental-validation}
 
 This section compares this paper's continuous compact Hilbert curves against
-each other and against the compact Hilbert curves of Hamilton and
-Rao-Chaplin~\cite{hamilton2008compact}. One goal of this article is to make
+each other and against the compact Hilbert curves of \citet{hamilton2008compact}. One goal of this article is to make
 practical the generation of a large variety of Hilbert curves for unequal
-side lengths, but we do not test them here as was done in Franco~\cite{franco2025pareto}.
+side lengths, but we do not test them here as was done in \citet{franco2025pareto}.
 
 Table~\ref{tab:curve-variants} lists the few Hilbert curves chosen.
 The LC-BRGC uses the \brgc and Hamilton's closed-form solution for its
-transforms~\cite{hamilton2006compact}. LC-Balanced uses a balanced Gray curve
+transforms~\citep{hamilton2006compact}. LC-Balanced uses a balanced Gray curve
 and a random solution for the transforms, found by running the dynamic program
 described in Sec.~\ref{sec:automated-generation}. The LC-Random curve was created by starting with closed-form \brgc, permuting axes and reflecting (both
 adjacency-preserving), and then rotate the final form so the exit is along the 0 axis.
@@ -1915,7 +1901,7 @@ Then use the dynamic program to determine a set of transforms.
 \hline
 Label & Construction & Gray code & Transforms & Lattice continuous & Notes \\
 \hline
-Hamilton-CHI & Removal of inactive indices & \brgc & Hamilton's $T_{e,d}$ & No & Algorithm from Hamilton and Rao-Chaplin~\cite{hamilton2008compact}. \\
+Hamilton-CHI & Removal of inactive indices & \brgc & Hamilton's $T_{e,d}$ & No & Algorithm from \citet{hamilton2008compact}. \\
 \hline
 LC-BRGC & This article & \brgc & Tabular & Yes & Uses \brgc but solves for the transforms \\
 \hline
@@ -2029,7 +2015,7 @@ Domain & Curve & Block size $B$ & Mean $\frac{\text{bbox}}{B}$ & P95 $\frac{\tex
  & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \bottomrule
 \end{tabular}
-\caption{This is the “indexing application” table. It is more intuitive than 
+\caption{This is the “indexing application” table. It is more intuitive than
 WBA/WBP
 WBA/WBP and more directly tied to how SFCs are used to build blocks (e.g., R-tree leaves). Haverkort motivates this style of evaluation by grouping consecutive points into blocks and measuring block bounding boxes. Computation: deterministic (no sampling) if you just partition the full curve into consecutive blocks of size B. Report both average and max because seam jumps tend to show up in the max/tails.}
 \end{table}
