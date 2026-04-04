@@ -1269,6 +1269,44 @@ Once the final
 valid state is found, walk backwards to reconstruct allowed sequences
 of cyclic affine transitions.
 
+\begin{algorithm}
+\caption{Mismatch-State Dynamic Program}\label{alg:mismatch-dp}
+\begin{algorithmic}[1]
+\Require Gray code vertices $h_w \in V_n$ for $w=0,\ldots,2^n-1$.
+\Ensure All lattice-continuous mismatch sequences $\chi_0,\ldots,\chi_{2^n-1}$.
+
+\State $N \gets 2^n$
+\State For $w=0,\ldots,N-2$, let $d_w$ be the unique axis with $h_{w+1}=h_w\vplus \mathbf{e}_{d_w}$.
+
+\Comment{\textbf{Forward pass: build reachable states layer by layer}}
+\State $R_0 \gets \{\mathbf{0}\}$ \Comment{Base case: $\chi_0=\mathbf{0}$}
+\For{$w=0$ \textbf{to} $N-2$}
+    \State $R_{w+1} \gets \emptyset$
+    \For{each $\chi \in R_w$}
+        \For{$a=0$ \textbf{to} $n-1$}
+            \State $\chi' \gets \chi \vplus \mathbf{e}_a$ \Comment{Adjacency: Eq.~\ref{eq:s-walk}}
+            \If{$(\chi')_{d_w} = 1$} \Comment{Face constraint: Eq.~\ref{eq:s-face}}
+                \State $R_{w+1} \gets R_{w+1} \cup \{\chi'\}$
+                \State Record $\operatorname{pred}(w{+}1,\,\chi') \gets (\chi,\, a)$
+            \EndIf
+        \EndFor
+    \EndFor
+\EndFor
+
+\Comment{\textbf{Terminal condition}}
+\State $T \gets \{\chi \in R_{N-1} : \operatorname{wt}(\chi)=1\}$
+
+\Comment{\textbf{Backward pass: reconstruct mismatch sequence}}
+\For{each $\chi_{N-1} \in T$}
+    \For{$w=N-1$ \textbf{downto} $1$}
+        \State $(\chi_{w-1},\, a_{w-1}) \gets \operatorname{pred}(w,\,\chi_w)$
+    \EndFor
+    \State $a_{N-1} \gets \operatorname{ctz}(\chi_{N-1})$ \Comment{Final exit axis}
+    \State \textbf{output} $\bigl(h_w \vplus \chi_w,\; a_w\bigr)$ for $w=0,\ldots,N-1$ \Comment{Eq.~\ref{eq:mismatch-recovery}}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
 \begin{figure}
 \centering\includegraphics[width=0.5\textwidth]{path_counts.pdf}
 \caption{This plot shows the number of distinct paths $\mu_w$ through each of
@@ -1556,7 +1594,8 @@ Eq.~\ref{eq:mismatch-recovery}:
     \State $a_w \gets 1$
 \EndIf
 \State \Return $(u_w,\, a_w)$
-\end{algorithmic}                                                                         \end{algorithm}
+\end{algorithmic}
+\end{algorithm}
 
 \begin{example}[Hub-state BRGC path in four dimensions]
 Let \(n=4\). Then \(N=16\) and \(c=0\), so the bridge toggles the \(0\)-axis.
