@@ -490,3 +490,208 @@ void hilbert_affine_decode_domain_stack(const int *m, int n,
     }
   }
 }
+
+/* --------------------------------------------------------------------------
+ * Neighbor index computation
+ *
+ * Given a decoded point and cached state, compute the Hilbert index of an
+ * adjacent point (p ± e_j) by re-encoding only the affected levels.
+ *
+ * Key insight: incrementing or decrementing coordinate j by 1 changes a
+ * contiguous suffix of bits (binary carry propagation). The highest changed
+ * bit determines the highest affected level. All levels above it keep the
+ * same digit and orientation state, so we copy them and re-encode only
+ * from the pivot level down.
+ * -------------------------------------------------------------------------- */
+
+typedef struct
+{
+  int n;
+  int mmax;
+  int m[MAX_DIMS];
+  int total_bits;
+
+  hilbert_curve_t curve;
+
+  /* Per-level: position of each physical axis in the active list, or -1. */
+  int axis_pos[MAX_LEVELS + 1][MAX_DIMS];
+
+  /* State at entry to each level (before processing that level). */
+  hilbert_state_t st_entry[MAX_LEVELS + 1];
+
+  /* Digit values at each level. */
+  uint32_t w[MAX_LEVELS + 1];
+
+  /* The decoded point and original index. */
+  coord_t point[MAX_DIMS];
+  hindex_t h;
+} hilbert_neighbor_cache_t;
+
+/*
+ * Initialize the neighbor cache by decoding h and caching state at every level.
+ */
+void hilbert_neighbor_init(hilbert_neighbor_cache_t *cache, hindex_t h,
+                           const int *m, int n)
+{
+  memset(cache, 0, sizeof(*cache));
+  if (!m || n <= 0 || n > MAX_DIMS)
+    return;
+
+  cache->n = n;
+  cache->h = h;
+  memcpy(cache->m, m, (size_t)n * sizeof(int));
+
+  if (!build_active_axes(m, n, &cache->curve))
+    return;
+
+  cache->mmax = cache->curve.mmax;
+  cache->total_bits = cache->curve.total_bits;
+
+  if (cache->mmax == 0)
+    return;
+
+  /* Build per-level reverse maps: physical axis -> position in active list. */
+  for (int s = 1; s <= cache->mmax; s++)
+  {
+    int k = cache->curve.k_level[s];
+    for (int ax = 0; ax < n; ax++)
+      cache->axis_pos[s][ax] = -1;
+    for (int j = 0; j < k; j++)
+      cache->axis_pos[s][cache->curve.axes_ordered[j]] = j;
+  }
+
+  /* Decode h, caching state at each level. */
+  int bit_pos = cache->total_bits;
+  hilbert_state_t st = {0u, 0u};
+
+  for (int s = cache->mmax; s >= 1; s--)
+  {
+    int k = cache->curve.k_level[s];
+    uint32_t mask = mask_bits((uint32_t)k);
+
+    cache->st_entry[s] = st;
+
+    bit_pos -= k;
+    uint32_t w_s = (uint32_t)((h >> bit_pos) & (hindex_t)mask);
+    cache->w[s] = w_s;
+
+    /* Decode: rank -> Gray code -> orient to parent frame -> scatter. */
+    uint32_t g = gray_code_axis0(w_s, (uint32_t)k);
+    uint32_t plane = affine_apply(g, st.e, st.d, (uint32_t)k);
+    scatter_plane(cache->point, cache->curve.axes_ordered, k, s, plane);
+
+    /* Update state for next (lower) level. */
+    st = state_after_digit(st, w_s, k);
+  }
+}
+
+/*
+ * Compute the Hilbert index of a coordinate neighbor.
+ *
+ * Returns the index of encode(p + delta * e_axis), where delta is +1 or -1.
+ * Returns (hindex_t)-1 if the neighbor is out of bounds.
+ */
+hindex_t hilbert_neighbor_index(const hilbert_neighbor_cache_t *cache,
+                                int axis, int delta)
+{
+  int mmax = cache->mmax;
+  if (mmax == 0 || axis < 0 || axis >= cache->n)
+    return (hindex_t)-1;
+
+  /* Bounds check. */
+  coord_t old_val = cache->point[axis];
+  coord_t new_val;
+  if (delta > 0)
+  {
+    if (old_val >= (1U << cache->m[axis]) - 1)
+      return (hindex_t)-1;
+    new_val = old_val + 1;
+  }
+  else
+  {
+    if (old_val == 0)
+      return (hindex_t)-1;
+    new_val = old_val - 1;
+  }
+
+  /* Find the highest level where axis is active and its bit changes. */
+  uint32_t changed_bits = old_val ^ new_val;
+  int s_top = 0;
+  for (int s = mmax; s >= 1; s--)
+  {
+    if (cache->axis_pos[s][axis] >= 0 && ((changed_bits >> (s - 1)) & 1))
+    {
+      s_top = s;
+      break;
+    }
+  }
+
+  if (s_top == 0)
+    return cache->h;
+
+  /* Copy unchanged high digits. */
+  hindex_t h_new = 0;
+  for (int s = mmax; s > s_top; s--)
+    h_new = (h_new << cache->curve.k_level[s]) | cache->w[s];
+
+  /* Re-encode from s_top down using the cached entry state. */
+  hilbert_state_t st = cache->st_entry[s_top];
+
+  for (int s = s_top; s >= 1; s--)
+  {
+    int k = cache->curve.k_level[s];
+    uint32_t mask = mask_bits((uint32_t)k);
+
+    /* Gather bit-plane for the NEW point. Only axis j differs. */
+    uint32_t plane = 0u;
+    for (int j = 0; j < k; j++)
+    {
+      int ax = cache->curve.axes_ordered[j];
+      coord_t coord_val = (ax == axis) ? new_val : cache->point[ax];
+      plane |= ((coord_val >> (s - 1)) & 1u) << j;
+    }
+
+    /* Encode: orient to child frame -> inverse Gray code -> rank. */
+    uint32_t pre = affine_apply_inv(plane, st.e, st.d, (uint32_t)k);
+    uint32_t w_s = gray_decode_axis0(pre, (uint32_t)k) & mask;
+
+    h_new = (h_new << k) | (hindex_t)w_s;
+
+    /* Update state for next level. */
+    st = state_after_digit(st, w_s, k);
+  }
+
+  return h_new;
+}
+
+/*
+ * Compute the signed index difference: h_neighbor - h_original.
+ * Returns 0 if the neighbor is out of bounds.
+ */
+__int128_t hilbert_neighbor_delta(const hilbert_neighbor_cache_t *cache,
+                                  int axis, int delta)
+{
+  hindex_t h_new = hilbert_neighbor_index(cache, axis, delta);
+  if (h_new == (hindex_t)-1)
+    return 0;
+
+  if (h_new >= cache->h)
+    return (__int128_t)(h_new - cache->h);
+  else
+    return -(__int128_t)(cache->h - h_new);
+}
+
+/*
+ * Compute all 2n neighbor indices at once.
+ * neighbors[2*i + 0] = index of p - e_i (or -1 if out of bounds)
+ * neighbors[2*i + 1] = index of p + e_i (or -1 if out of bounds)
+ */
+void hilbert_all_neighbors(const hilbert_neighbor_cache_t *cache,
+                           hindex_t *neighbors)
+{
+  for (int ax = 0; ax < cache->n; ax++)
+  {
+    neighbors[2 * ax + 0] = hilbert_neighbor_index(cache, ax, -1);
+    neighbors[2 * ax + 1] = hilbert_neighbor_index(cache, ax, +1);
+  }
+}

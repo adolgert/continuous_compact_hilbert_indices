@@ -1917,6 +1917,80 @@ increment is approximately two~\citet{cormen2009a}.
 This doubles the cost of calculating transforms for the streaming index algorithm,
 but most of the expense lies in reconstructing the Hilbert index from bit planes.
 
+
+\subsection{Neighbor index}\label{sec:neighbor-index}
+
+Applications such as range queries and nearest-neighbor search often
+need the Hilbert index of a point adjacent to one that has already been
+decoded. A full re-encode with Alg.~\ref{alg:point-to-index} costs
+$\mathcal{O}(m_{\max})$ levels. By caching the decode state, we can
+reduce the amortized cost to $\mathcal{O}(n)$.
+
+The key observation is that adding $\pm 1$ to a single coordinate
+$p_j$ flips a contiguous suffix of its binary representation (carry
+propagation). The highest flipped bit determines the highest affected
+level. All levels above it keep the same digit and orientation state,
+so we copy their contribution to the index and re-encode only from the
+pivot level down.
+
+\begin{algorithm}
+\caption{Neighbor Hilbert Index}
+\label{alg:neighbor-index}
+\begin{algorithmic}[1]
+\Require Cached decode: orientation $\pi_s$, digit $w_s$, bit-plane $b_s$
+  for $s=1,\ldots,m_{\max}$ from decoding $t_0$.
+\Require Point $p = \decode(t_0)$, neighbor axis $j$, direction $\delta\in\{-1,+1\}$.
+\Ensure Hilbert index $t_1 = \encode(p + \delta\,\mathbf{e}_j)$.
+
+\If{$p_j + \delta \notin [0,\, 2^{m_j})$}
+  \State \Return $\bot$ \Comment{Out of bounds}
+\EndIf
+
+\State $p' \gets p + \delta\,\mathbf{e}_j$
+\State $\Delta \gets p_j \vplus p'_j$ \Comment{Changed bits}
+
+\State \Comment{Find pivot: highest level where axis $j$ is active and its bit changed}
+\State $s^{*} \gets \max\{s : \text{axis } j \text{ active at level } s \text{ and } (\Delta)_{s-1}=1\}$
+
+\State $t_1 \gets 0$
+
+\State \Comment{Copy unchanged high digits}
+\For{$s = m_{\max}$ \textbf{downto} $s^{*}+1$}
+  \State $t_1 \gets 2^{A_s}\, t_1 + w_s$
+\EndFor
+
+\State \Comment{Re-encode from pivot down}
+\State $\pi \gets \pi_{s^{*}}$ \Comment{Cached entry state at pivot}
+\For{$s = s^{*}$ \textbf{downto} $1$}
+  \State $k \gets A_s$
+  \State Gather bit-plane $b'_s$ from $p'$ for the $k$ active axes
+  \State $v \gets \pi^{-1}(b'_s)$ \Comment{Orient to child frame}
+  \State $w \gets R_k(v)$ \Comment{Inverse Gray code}
+  \State $t_1 \gets 2^k\, t_1 + w$ \Comment{Accumulate digit}
+  \State $\pi \gets \pi \circ T_k(\mu_k(w))$ \Comment{Update orientation}
+\EndFor
+
+\State \Return $t_1$
+\end{algorithmic}
+\end{algorithm}
+
+Only coordinate $j$ changes between $p$ and $p'$, so the bit-plane
+gather at each recomputed level differs from the cached $b_s$ by at
+most one bit: $b'_s = b_s \vplus (\Delta_{s-1} \SHL \text{pos}_j)$
+where $\text{pos}_j$ is the position of axis $j$ in the active list.
+
+The pivot level $s^*$ depends on the trailing zeros or ones of the
+coordinate. For uniformly distributed coordinates, the expected value
+of $s^*$ follows the same geometric argument as
+Sec.~\ref{sec:next-index}: the average number of levels recomputed is
+approximately $2^n/(2^n-1)\approx 1$. Each recomputed level requires
+$\mathcal{O}(n)$ work for the bit-plane gather and the cyclic affine
+transforms, giving $\mathcal{O}(n)$ amortized cost per neighbor.
+Computing all $2n$ neighbors of a single point shares the cached state
+from one decode, for $\mathcal{O}(n^2)$ amortized or
+$\mathcal{O}(n\cdot m_{\max})$ worst case.
+
+
 \section{Experimental Validation}\label{sec:experimental-validation}
 
 This section compares this paper's continuous compact Hilbert curves against

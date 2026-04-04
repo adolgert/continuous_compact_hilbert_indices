@@ -65,6 +65,7 @@ test: $(TEST_STAMP)
 
 $(TEST_STAMP): $(BUILD_DIR)/test_hilbert_affine \
 	$(BUILD_DIR)/test_hilbert_general \
+	$(BUILD_DIR)/test_neighbor \
 	$(BUILD_DIR)/generate_gray_test \
 	$(BUILD_DIR)/test_closed_form_brgc \
 	$(BUILD_DIR)/test_fast_tables_verify \
@@ -73,6 +74,7 @@ $(TEST_STAMP): $(BUILD_DIR)/test_hilbert_affine \
 	$(BUILD_DIR)/hilbert_tables.h5
 	@set -e; \
 	$(BUILD_DIR)/test_hilbert_affine; \
+	$(BUILD_DIR)/test_neighbor; \
 	cd $(BUILD_DIR) && ./test_hilbert_general; \
 	$(BUILD_DIR)/generate_gray_test; \
 	$(BUILD_DIR)/test_closed_form_brgc; \
@@ -105,6 +107,14 @@ test_affine: $(BUILD_DIR)/test_hilbert_affine
 
 test_affine_verbose: $(BUILD_DIR)/test_hilbert_affine
 	$(BUILD_DIR)/test_hilbert_affine -v
+
+# Build and run the neighbor index test
+$(BUILD_DIR)/test_neighbor: test_neighbor.c $(BUILD_DIR)/hilbert_affine.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -o $@ $^
+
+test_neighbor: $(BUILD_DIR)/test_neighbor
+	$(BUILD_DIR)/test_neighbor
 
 # Build and run the hilbert_general test harness.
 # This tests the table-based implementation using HDF5 tables.
