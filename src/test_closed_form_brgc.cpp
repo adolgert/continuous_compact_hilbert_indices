@@ -342,6 +342,163 @@ void test_hub_state_matches_proposition() {
     }
 }
 
+// --------------------------------------------------------------------------
+// Single-Index BRGC Hub-State Lookup (Alg. alg:brgc-hub-state)
+//
+// Implements the two algorithms from the paper directly:
+//
+//   Mismatch(w, n):  Alg. alg:mismatch_variable
+//     pref(r) = ((1 << r) - 1) << 1    (Eq. eq:prefix-mask)
+//     c = n mod 2                       (Eq. eq:hub-bridge-axis)
+//     if w <= n-1:       return pref(w)
+//     elif w <= N-n:     return ones XOR ((w-n) mod 2) * e_c
+//     else:              return pref(N-w)
+//
+//   SingleIndexLookup(w, n):  Alg. alg:brgc-hub-state
+//     chi_w = Mismatch(w, n)
+//     u_w = (w XOR (w >> 1)) XOR chi_w
+//     if w < N-1:  a_w = ctz(chi_w XOR Mismatch(w+1, n))
+//     else:        a_w = 1
+//     return (u_w, a_w)
+// --------------------------------------------------------------------------
+
+// Mismatch Variable (Alg. alg:mismatch_variable), verbatim from paper.
+static u32 paper_mismatch(u32 w, int n) {
+    u32 N = 1u << n;
+    int c = n % 2;
+    u32 ones = N - 1;
+
+    if ((int)w <= n - 1) {
+        // pref(w) = ((1 << w) - 1) << 1
+        return (w == 0) ? 0 : (((1u << w) - 1u) << 1);
+    } else if (w <= N - (u32)n) {
+        // ones XOR ((w - n) mod 2) * e_c
+        u32 delta_w = (w - (u32)n) % 2;
+        return ones ^ (delta_w << c);
+    } else {
+        // pref(N - w)
+        u32 r = N - w;
+        return (r == 0) ? 0 : (((1u << r) - 1u) << 1);
+    }
+}
+
+// Rotated BRGC: G_n(w) = rotl(w ^ (w >> 1), 1, n)   (Eq. near line 551)
+static u32 rotated_brgc(u32 w, int n) {
+    u32 g = w ^ (w >> 1);  // standard BRGC
+    // rotate left by 1 in n bits
+    u32 mask = (1u << n) - 1;
+    return ((g << 1) | (g >> (n - 1))) & mask;
+}
+
+// Single-Index BRGC Hub-State Lookup (Alg. alg:brgc-hub-state).
+//
+// u_w = G_n(w) XOR chi_w, where G_n is the rotated BRGC.
+// a_w = ctz(chi_w XOR chi_{w+1}), or 1 for the last index.
+//
+// Note: line 1590 of the paper writes (w XOR (w >> 1)) but this should be
+// the rotated BRGC G_n(w) = rho^1(w XOR (w >> 1)), consistent with
+// Eq. eq:brgc-hub-recovery and the rotated BRGC convention used throughout.
+static void paper_single_index_lookup(u32 w, int n, u32 *u_w, u32 *a_w) {
+    u32 N = 1u << n;
+    u32 chi_w = paper_mismatch(w, n);
+    *u_w = rotated_brgc(w, n) ^ chi_w;
+    if (w < N - 1) {
+        *a_w = (u32)__builtin_ctz(chi_w ^ paper_mismatch(w + 1, n));
+    } else {
+        *a_w = 1;
+    }
+}
+
+// Test the Single-Index BRGC Hub-State Lookup algorithm from the paper.
+// Builds full tables using the paper's O(1)-per-index algorithm, then verifies:
+//   1. chi_w recovered from the tables matches paper_mismatch directly
+//   2. The mismatch sequence passes validate_mismatch against the rotated BRGC
+//   3. child_dir values are in range and consistent with mismatch adjacency
+//   4. child_entry[0] = 0 (curve starts at origin)
+void test_single_index_lookup() {
+    for (int k = 3; k <= 10; k++) {
+        TEST("Single-Index Lookup (k=" + std::to_string(k) + ")")
+
+        u32 N = 1u << k;
+        auto gray = brgc_sequence(k);  // rotated BRGC
+
+        // Build tables from the paper's single-index algorithm.
+        std::vector<u32> child_entry(N);
+        std::vector<u32> child_dir(N);
+        for (u32 w = 0; w < N; w++) {
+            paper_single_index_lookup(w, k, &child_entry[w], &child_dir[w]);
+        }
+
+        // Recover chi_w = G_n(w) XOR u_w, using the rotated BRGC.
+        std::vector<u32> chi(N);
+        for (u32 w = 0; w < N; w++) {
+            chi[w] = gray[w] ^ child_entry[w];
+        }
+
+        // 1. Verify recovered chi matches paper_mismatch directly.
+        bool chi_match = true;
+        for (u32 w = 0; w < N; w++) {
+            u32 expected = paper_mismatch(w, k);
+            if (chi[w] != expected) {
+                if (g_verbose) {
+                    std::cerr << "    chi mismatch w=" << w
+                              << " recovered=0x" << std::hex << chi[w]
+                              << " direct=0x" << expected << std::dec << "\n";
+                }
+                chi_match = false;
+            }
+        }
+        ASSERT(chi_match, "Recovered chi doesn't match paper_mismatch");
+
+        // 2. Validate the mismatch sequence (Theorem 1 constraints).
+        std::string err_msg;
+        bool valid = validate_mismatch(k, gray, chi, &err_msg);
+        ASSERT(valid, "Mismatch invalid: " + err_msg);
+
+        // 3. child_dir in range and consistent with adjacency.
+        bool dir_ok = true;
+        for (u32 w = 0; w < N; w++) {
+            if (child_dir[w] >= (u32)k) {
+                dir_ok = false;
+                if (g_verbose) {
+                    std::cerr << "    child_dir[" << w << "]=" << child_dir[w]
+                              << " out of range\n";
+                }
+            }
+        }
+        ASSERT(dir_ok, "child_dir values out of range");
+
+        // Verify a_w = ctz(chi[w] ^ chi[w+1]) for w < N-1.
+        bool axis_ok = true;
+        for (u32 w = 0; w + 1 < N; w++) {
+            u32 diff = chi[w] ^ chi[w + 1];
+            if (popcount_u32(diff) != 1) {
+                axis_ok = false;
+                if (g_verbose) {
+                    std::cerr << "    adjacency fail w=" << w << "\n";
+                }
+            } else {
+                u32 expected_a = (u32)__builtin_ctz(diff);
+                if (child_dir[w] != expected_a) {
+                    axis_ok = false;
+                    if (g_verbose) {
+                        std::cerr << "    axis mismatch w=" << w
+                                  << " child_dir=" << child_dir[w]
+                                  << " expected=" << expected_a << "\n";
+                    }
+                }
+            }
+        }
+        ASSERT(axis_ok, "child_dir inconsistent with mismatch adjacency");
+
+        // 4. Curve starts at origin.
+        ASSERT(child_entry[0] == 0,
+               "child_entry[0] should be 0, got " + std::to_string(child_entry[0]));
+
+        END_TEST();
+    }
+}
+
 int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "-v" || std::string(argv[i]) == "--verbose") {
@@ -371,6 +528,9 @@ int main(int argc, char* argv[]) {
 
     std::cout << "\n=== Hub-State Proposition Tests ===\n";
     test_hub_state_matches_proposition();
+
+    std::cout << "\n=== Single-Index Lookup Tests ===\n";
+    test_single_index_lookup();
 
     std::cout << "\n=== Summary ===\n";
     std::cout << "Tests: " << g_tests_passed << "/" << g_tests_run << " passed\n";

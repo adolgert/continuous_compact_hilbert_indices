@@ -1587,7 +1587,7 @@ Eq.~\ref{eq:mismatch-recovery}:
 \Require Dimension $n\ge 3$, index $w\in\{0,\ldots,2^n-1\}$
 \Ensure Child entry $u_w$ and exit axis $a_w$
 \State $\chi_w \gets \Call{Mismatch}{w,\, n}$
-\State $u_w \gets \bigl(w \vplus (w \SHR 1)\bigr) \vplus \chi_w$
+\State $u_w \gets G_n(w) \vplus \chi_w$ \Comment{$G_n(w)=\rho^1\bigl(w \vplus (w \SHR 1)\bigr)$}
 \If{$w < 2^n - 1$}
     \State $a_w \gets \operatorname{ctz}\!\bigl(\chi_w \vplus \Call{Mismatch}{w+1,\, n}\bigr)$
 \Else
