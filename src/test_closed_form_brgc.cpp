@@ -245,6 +245,103 @@ void test_build_tables_hub_state_brgc() {
     }
 }
 
+// Compute the hub-state mismatch sequence for the BRGC directly from
+// Proposition prop:brgc-hub-path (Eq. eq:brgc-hub-mismatch):
+//
+//   pref(r) = ((1 << r) - 1) << 1       (Eq. eq:prefix-mask)
+//   c = n mod 2                          (Eq. eq:hub-bridge-axis)
+//   delta_w = (w - n) mod 2              (Eq. eq:hub-bridge-parity)
+//
+//   chi_w = pref(w),                     0 <= w <= n-1
+//   chi_w = ones XOR delta_w * e_c,      n <= w <= N-n
+//   chi_w = pref(N - w),                 N-n+1 <= w <= N-1
+//
+static std::vector<u32> proposition_hub_state_mismatch(int n) {
+    u32 N = 1u << n;
+    u32 ones = N - 1;  // all n bits set
+    int c = n % 2;     // bridge axis
+    std::vector<u32> chi(N, 0);
+
+    for (u32 w = 0; w < N; w++) {
+        if ((int)w <= n - 1) {
+            // Forward walk: pref(w) = ((1 << w) - 1) << 1
+            chi[w] = (w == 0) ? 0 : (((1u << w) - 1u) << 1);
+        } else if ((int)w >= (int)(N - (u32)n + 1u)) {
+            // Reverse walk: pref(N - w)
+            u32 r = N - w;
+            chi[w] = (r == 0) ? 0 : (((1u << r) - 1u) << 1);
+        } else {
+            // Bridge: ones XOR delta_w * e_c
+            u32 delta_w = (w - (u32)n) % 2;
+            chi[w] = ones ^ (delta_w << c);
+        }
+    }
+
+    return chi;
+}
+
+// Popcount helper for u32.
+static int popcount_u32(u32 x) { return __builtin_popcount(x); }
+
+// Test that the hub-state path for the BRGC from Proposition prop:brgc-hub-path
+// produces a valid mismatch sequence and satisfies the structural properties
+// claimed in the proof: hubs at w=n and w=N-n, correct bridge alternation,
+// and the forward/reverse walks are monotone in Hamming weight.
+void test_hub_state_matches_proposition() {
+    for (int k = 3; k <= 10; k++) {
+        TEST("Prop. hub-state BRGC valid (k=" + std::to_string(k) + ")")
+
+        u32 N = 1u << k;
+        auto gray = brgc_sequence(k);
+        auto chi = proposition_hub_state_mismatch(k);
+
+        // 1. The sequence satisfies all mismatch constraints (Theorem 1).
+        std::string err_msg;
+        bool valid = validate_mismatch(k, gray, chi, &err_msg);
+        ASSERT(valid, "Proposition mismatch invalid: " + err_msg);
+
+        // 2. Boundary: chi[0] = 0, chi[N-1] has Hamming weight 1.
+        ASSERT(chi[0] == 0, "chi[0] should be 0");
+        ASSERT(popcount_u32(chi[N - 1]) == 1, "chi[N-1] should have weight 1");
+
+        // 3. Forward walk reaches hub: chi[k] = all ones.
+        u32 ones = N - 1;
+        ASSERT(chi[(u32)k] == ones,
+               "chi[n] should be hub (all ones), got 0x" +
+               std::to_string(chi[(u32)k]));
+
+        // 4. Reverse walk starts from hub: chi[N-k] = all ones.
+        ASSERT(chi[N - (u32)k] == ones,
+               "chi[N-n] should be hub (all ones), got 0x" +
+               std::to_string(chi[N - (u32)k]));
+
+        // 5. Forward walk is monotone increasing in weight.
+        for (u32 w = 0; w < (u32)k; w++) {
+            ASSERT(popcount_u32(chi[w + 1]) == popcount_u32(chi[w]) + 1,
+                   "Forward walk not monotone at w=" + std::to_string(w));
+        }
+
+        // 6. Reverse walk is monotone increasing in weight (backward).
+        for (u32 w = N - 1; w > N - (u32)k; w--) {
+            ASSERT(popcount_u32(chi[w - 1]) == popcount_u32(chi[w]) + 1,
+                   "Reverse walk not monotone at w=" + std::to_string(w));
+        }
+
+        // 7. Bridge alternates between hub and one-bit-off-hub.
+        int c = k % 2;
+        for (u32 w = (u32)k; w <= N - (u32)k; w++) {
+            u32 delta_w = (w - (u32)k) % 2;
+            u32 expected = ones ^ (delta_w << c);
+            ASSERT(chi[w] == expected,
+                   "Bridge mismatch at w=" + std::to_string(w) +
+                   " expected=0x" + std::to_string(expected) +
+                   " got=0x" + std::to_string(chi[w]));
+        }
+
+        END_TEST();
+    }
+}
+
 int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "-v" || std::string(argv[i]) == "--verbose") {
@@ -271,6 +368,9 @@ int main(int argc, char* argv[]) {
     std::cout << "\n=== Table Generation Tests ===\n";
     test_mismatch_to_tables();
     test_build_tables_hub_state_brgc();
+
+    std::cout << "\n=== Hub-State Proposition Tests ===\n";
+    test_hub_state_matches_proposition();
 
     std::cout << "\n=== Summary ===\n";
     std::cout << "Tests: " << g_tests_passed << "/" << g_tests_run << " passed\n";
