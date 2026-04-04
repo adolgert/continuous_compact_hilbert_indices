@@ -558,19 +558,117 @@ static std::vector<u32> randomized_hamiltonian_search(int k, std::mt19937_64& rn
 }
 
 // ============================================================================
+// Recursive hypercube decomposition (Knuth Answer 49: "0P, 1P^R")
+// ============================================================================
+
+// Build a Hamiltonian cycle in Q_k using recursive decomposition.
+// Q_k splits into two copies of Q_{k-1}. Given a Hamiltonian path P in Q_{k-1},
+// the cycle in Q_k is: 0|P, 1|P^R (forward path in low half, reversed in high half).
+static std::vector<u32> recursive_gray_cycle(int k, std::mt19937_64& rng) {
+    if (k > 30) return {};  // u32 overflow protection
+
+    if (k <= 0) return {};
+    if (k == 1) return {0, 1};
+
+    // Base case: use existing backtracking for small k
+    if (k <= 4) {
+        auto path = iterative_hamilton(k, &rng);
+        if (!path.empty() && hamming_dist(path.front(), path.back()) == 1) {
+            return path;
+        }
+        // Retry a few times for the base case
+        for (int attempt = 0; attempt < 10; attempt++) {
+            path = iterative_hamilton(k, &rng);
+            if (!path.empty() && hamming_dist(path.front(), path.back()) == 1) {
+                return path;
+            }
+        }
+        return {};
+    }
+
+    // Recursive case: get a path in Q_{k-1}, then build cycle in Q_k
+    // First get a cycle in Q_{k-1}, then break it into a path
+    auto sub_cycle = recursive_gray_cycle(k - 1, rng);
+    if (sub_cycle.empty()) return {};
+
+    size_t n_sub = sub_cycle.size();  // 2^{k-1}
+
+    // Break the cycle at a random position to get a path
+    std::uniform_int_distribution<size_t> dist(0, n_sub - 1);
+    size_t break_pos = dist(rng);
+
+    // Build path: sub_cycle[break_pos], sub_cycle[break_pos+1], ..., sub_cycle[break_pos-1]
+    std::vector<u32> path(n_sub);
+    for (size_t i = 0; i < n_sub; i++) {
+        path[i] = sub_cycle[(break_pos + i) % n_sub];
+    }
+
+    // Build the cycle in Q_k: forward path in low half, reversed path in high half
+    u32 high_bit = 1u << (k - 1);
+    size_t n = 2 * n_sub;  // 2^k
+    std::vector<u32> cycle;
+    cycle.reserve(n);
+
+    // First half: 0|path (forward)
+    for (size_t i = 0; i < n_sub; i++) {
+        cycle.push_back(path[i]);
+    }
+    // Second half: 1|path (reversed)
+    for (size_t i = n_sub; i > 0; i--) {
+        cycle.push_back(path[i - 1] | high_bit);
+    }
+
+    return cycle;
+}
+
+// Apply random hypercube isometry: coordinate permutation + bit flip mask.
+static void apply_random_symmetry(std::vector<u32>& cycle, int k, std::mt19937_64& rng) {
+    if (cycle.empty() || k <= 1) return;
+
+    // Random coordinate permutation (shuffle bit positions)
+    std::vector<int> perm(k);
+    for (int i = 0; i < k; i++) perm[i] = i;
+    std::shuffle(perm.begin(), perm.end(), rng);
+
+    // Random bit flip mask
+    std::uniform_int_distribution<u32> flip_dist(0, (1u << k) - 1);
+    u32 flip_mask = flip_dist(rng);
+
+    // Apply permutation then XOR
+    for (u32& v : cycle) {
+        u32 permuted = 0;
+        for (int i = 0; i < k; i++) {
+            if (v & (1u << i)) {
+                permuted |= (1u << perm[i]);
+            }
+        }
+        v = permuted ^ flip_mask;
+    }
+}
+
+// ============================================================================
 // Random Gray code generation
 // ============================================================================
 
 std::vector<u32> generate_random(int k, u64 seed) {
     std::mt19937_64 rng(seed);
 
-    // Try iterative search with random shuffling
-    auto path = randomized_hamiltonian_search(k, rng);
-    if (!path.empty()) {
-        return path;
+    // For small k, try existing backtracking first (preserves current behavior)
+    if (k <= 8) {
+        auto path = randomized_hamiltonian_search(k, rng);
+        if (!path.empty()) {
+            return path;
+        }
     }
 
-    // No fallback - return empty vector if search fails
+    // For k > 8, or if backtracking failed: use recursive decomposition
+    auto cycle = recursive_gray_cycle(k, rng);
+    if (!cycle.empty()) {
+        apply_random_symmetry(cycle, k, rng);
+        normalize_start_end_e0(cycle, k);
+        return cycle;
+    }
+
     return {};
 }
 

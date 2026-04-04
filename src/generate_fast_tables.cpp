@@ -275,7 +275,7 @@ static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u6
     const int MAX_RANDOM_PER_DIM = 10;
     const int MAX_CONSECUTIVE_FAILURES = 10;
 
-    for (int k = 1; k <= 8; k++)
+    for (int k = 1; k <= 10; k++)
     {
         std::cout << "  k=" << k << ":\n";
         const u32 size = 1u << k;
@@ -303,13 +303,13 @@ static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u6
                         continue;
                     }
 
-                    // Convert to u8 for comparison
-                    std::vector<u8> gray8(size);
+                    // Convert to u16 for comparison
+                    std::vector<uint16_t> gray16(size);
                     for (u32 w = 0; w < size; w++)
-                        gray8[w] = (u8)gray[w];
+                        gray16[w] = (uint16_t)gray[w];
 
                     // Check uniqueness across all families
-                    if (hilbert_tables_gray_exists(ctx, k, gray8.data()) == 1)
+                    if (hilbert_tables_gray_exists(ctx, k, gray16.data()) == 1)
                     {
                         consecutive_failures++;
                         continue;
@@ -323,16 +323,16 @@ static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u6
                         continue;
                     }
 
-                    // Convert gray_rank to u8
-                    std::vector<u8> gray_rank8(size);
+                    // Convert gray_rank to u16
+                    std::vector<uint16_t> gray_rank16(size);
                     for (u32 w = 0; w < size; w++)
-                        gray_rank8[w] = (u8)t.gray_rank[w];
+                        gray_rank16[w] = (uint16_t)t.gray_rank[w];
 
                     // Get next gray_index for this family
                     int gray_index = hilbert_tables_gray_count(ctx, family, k);
 
                     // Add the Gray code
-                    if (hilbert_tables_add_gray(ctx, family, k, gray_index, gray8.data(), gray_rank8.data()) < 0)
+                    if (hilbert_tables_add_gray(ctx, family, k, gray_index, gray16.data(), gray_rank16.data()) < 0)
                     {
                         std::cerr << "Failed to write Gray code for " << family << "/k=" << k << "\n";
                         return 1;
@@ -360,13 +360,13 @@ static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u6
                     continue;
                 }
 
-                // Convert to u8 for comparison
-                std::vector<u8> gray8(size);
+                // Convert to u16 for comparison
+                std::vector<uint16_t> gray16(size);
                 for (u32 w = 0; w < size; w++)
-                    gray8[w] = (u8)gray[w];
+                    gray16[w] = (uint16_t)gray[w];
 
                 // Check uniqueness across all families
-                if (hilbert_tables_gray_exists(ctx, k, gray8.data()) == 1)
+                if (hilbert_tables_gray_exists(ctx, k, gray16.data()) == 1)
                 {
                     std::cout << "    " << family << ": duplicate (already owned by another family)\n";
                     continue;
@@ -380,13 +380,13 @@ static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u6
                     continue;
                 }
 
-                // Convert gray_rank to u8
-                std::vector<u8> gray_rank8(size);
+                // Convert gray_rank to u16
+                std::vector<uint16_t> gray_rank16(size);
                 for (u32 w = 0; w < size; w++)
-                    gray_rank8[w] = (u8)t.gray_rank[w];
+                    gray_rank16[w] = (uint16_t)t.gray_rank[w];
 
                 // Add as gray_index=0 (first and only for non-random families)
-                if (hilbert_tables_add_gray(ctx, family, k, 0, gray8.data(), gray_rank8.data()) < 0)
+                if (hilbert_tables_add_gray(ctx, family, k, 0, gray16.data(), gray_rank16.data()) < 0)
                 {
                     std::cerr << "Failed to write Gray code for " << family << "/k=" << k << "\n";
                     return 1;
@@ -406,17 +406,17 @@ static int add_path_with_method(hilbert_tables_ctx_t* ctx, const char* family, i
 {
     const u32 size = 1u << k;
 
-    // Convert to u8
-    std::vector<u8> child_entry8(size);
-    std::vector<u8> child_dir8(size);
+    // Convert to u16
+    std::vector<uint16_t> child_entry16(size);
+    std::vector<uint16_t> child_dir16(size);
     for (u32 w = 0; w < size; w++)
     {
-        child_entry8[w] = (u8)t.child_entry[w];
-        child_dir8[w] = (u8)t.child_dir[w];
+        child_entry16[w] = (uint16_t)t.child_entry[w];
+        child_dir16[w] = (uint16_t)t.child_dir[w];
     }
 
     // Check uniqueness within this Gray code's paths
-    if (hilbert_tables_path_exists(ctx, family, k, gi, child_entry8.data()) == 1)
+    if (hilbert_tables_path_exists(ctx, family, k, gi, child_entry16.data()) == 1)
     {
         return 0; // Already exists, skip (not an error)
     }
@@ -425,7 +425,7 @@ static int add_path_with_method(hilbert_tables_ctx_t* ctx, const char* family, i
     int path_index = hilbert_tables_path_count(ctx, family, k, gi);
 
     // Add the path
-    if (hilbert_tables_add_path(ctx, family, k, gi, path_index, child_entry8.data(), child_dir8.data()) < 0)
+    if (hilbert_tables_add_path(ctx, family, k, gi, path_index, child_entry16.data(), child_dir16.data()) < 0)
     {
         std::cerr << "Failed to write path for " << family << "/k=" << k << "/gi=" << gi << "\n";
         return -1;
@@ -458,7 +458,7 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
     const int MAX_PATHS_2D = 5;
     const int MAX_PATHS_3D_PLUS = 10;
 
-    for (int k = 1; k <= 8; k++)
+    for (int k = 1; k <= 10; k++)
     {
         std::cout << "  k=" << k << ":\n";
 
@@ -479,8 +479,8 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                 // Read the Gray code from HDF5 (don't regenerate - this
                 // ensures we get the exact Gray code that was stored)
                 const u32 size = 1u << k;
-                std::vector<u8> gray8(size);
-                if (hilbert_tables_read_gray(ctx, family, k, gi, gray8.data()) < 0)
+                std::vector<uint16_t> gray16(size);
+                if (hilbert_tables_read_gray(ctx, family, k, gi, gray16.data()) < 0)
                 {
                     std::cerr << "Failed to read Gray code for " << family
                               << "/k=" << k << "/gi=" << gi << "\n";
@@ -490,7 +490,7 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                 // Convert to u32 for build_tables functions
                 std::vector<u32> gray(size);
                 for (u32 w = 0; w < size; w++)
-                    gray[w] = gray8[w];
+                    gray[w] = gray16[w];
 
                 int path_count = hilbert_tables_path_count(ctx, family, k, gi);
 

@@ -13,7 +13,7 @@
 #include <stdio.h>
 
 #define MAX_NAME_LEN 32
-#define MAX_K 8
+#define MAX_K 10
 #define MIN_K 1
 
 /* Context structure */
@@ -29,10 +29,10 @@ struct hilbert_tables_ctx {
 
     /* Multi-dimension cache: arrays indexed by k (1..max_dim), index 0 unused */
     int max_dim;                    /* Maximum preloaded dimension (0 = none) */
-    uint8_t* gray[MAX_K + 1];       /* [k] -> 2^k array */
-    uint8_t* gray_rank[MAX_K + 1];
-    uint8_t* child_entry[MAX_K + 1];
-    uint8_t* child_dir[MAX_K + 1];
+    uint16_t* gray[MAX_K + 1];       /* [k] -> 2^k array */
+    uint16_t* gray_rank[MAX_K + 1];
+    uint16_t* child_entry[MAX_K + 1];
+    uint16_t* child_dir[MAX_K + 1];
 
     /* Actual loaded table (may differ from requested if fallback occurred) */
     char loaded_name[MAX_NAME_LEN];
@@ -143,9 +143,9 @@ static int create_path_group(hid_t file_id, const char* name, int k,
     return create_group_at_path(file_id, path);
 }
 
-/* Write a uint8 array dataset, replacing if it exists */
+/* Write a uint16 array dataset, replacing if it exists */
 static int write_dataset(hid_t file_id, const char* path,
-                         const uint8_t* data, hsize_t size)
+                         const uint16_t* data, hsize_t size)
 {
     /* Delete existing dataset if present */
     if (H5Lexists(file_id, path, H5P_DEFAULT) > 0) {
@@ -155,14 +155,14 @@ static int write_dataset(hid_t file_id, const char* path,
     hid_t space = H5Screate_simple(1, &size, NULL);
     if (space < 0) return -1;
 
-    hid_t dset = H5Dcreate2(file_id, path, H5T_NATIVE_UINT8, space,
+    hid_t dset = H5Dcreate2(file_id, path, H5T_NATIVE_UINT16, space,
                             H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
     if (dset < 0) {
         H5Sclose(space);
         return -1;
     }
 
-    herr_t status = H5Dwrite(dset, H5T_NATIVE_UINT8, H5S_ALL, H5S_ALL,
+    herr_t status = H5Dwrite(dset, H5T_NATIVE_UINT16, H5S_ALL, H5S_ALL,
                              H5P_DEFAULT, data);
 
     H5Dclose(dset);
@@ -171,8 +171,8 @@ static int write_dataset(hid_t file_id, const char* path,
     return (status < 0) ? -1 : 0;
 }
 
-/* Read a uint8 array dataset */
-static uint8_t* read_dataset(hid_t file_id, const char* path, hsize_t expected_size)
+/* Read a uint16 array dataset */
+static uint16_t* read_dataset(hid_t file_id, const char* path, hsize_t expected_size)
 {
     if (H5Lexists(file_id, path, H5P_DEFAULT) <= 0) {
         return NULL;
@@ -196,13 +196,13 @@ static uint8_t* read_dataset(hid_t file_id, const char* path, hsize_t expected_s
         return NULL;
     }
 
-    uint8_t* data = (uint8_t*)malloc(expected_size);
+    uint16_t* data = (uint16_t*)malloc(expected_size * sizeof(uint16_t));
     if (!data) {
         H5Dclose(dset);
         return NULL;
     }
 
-    herr_t status = H5Dread(dset, H5T_NATIVE_UINT8, H5S_ALL, H5S_ALL,
+    herr_t status = H5Dread(dset, H5T_NATIVE_UINT16, H5S_ALL, H5S_ALL,
                             H5P_DEFAULT, data);
     H5Dclose(dset);
 
@@ -465,28 +465,28 @@ static int ensure_loaded(hilbert_tables_ctx_t* ctx, uint32_t k)
     return 0;
 }
 
-uint8_t hilbert_gray_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
+uint16_t hilbert_gray_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
 {
     if (ensure_loaded(ctx, k) < 0) return 0;
     if (w >= (1u << k)) return 0;
     return ctx->gray[k][w];
 }
 
-uint8_t hilbert_gray_rank_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t g)
+uint16_t hilbert_gray_rank_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t g)
 {
     if (ensure_loaded(ctx, k) < 0) return 0;
     if (g >= (1u << k)) return 0;
     return ctx->gray_rank[k][g];
 }
 
-uint8_t hilbert_child_entry_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
+uint16_t hilbert_child_entry_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
 {
     if (ensure_loaded(ctx, k) < 0) return 0;
     if (w >= (1u << k)) return 0;
     return ctx->child_entry[k][w];
 }
 
-uint8_t hilbert_child_dir_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
+uint16_t hilbert_child_dir_ctx(hilbert_tables_ctx_t* ctx, uint32_t k, uint32_t w)
 {
     if (ensure_loaded(ctx, k) < 0) return 0;
     if (w >= (1u << k)) return 0;
@@ -505,8 +505,8 @@ int hilbert_tables_fallback_used(hilbert_tables_ctx_t* ctx)
 
 int hilbert_tables_add_gray(hilbert_tables_ctx_t* ctx,
                             const char* name, int k, int gray_index,
-                            const uint8_t* gray,
-                            const uint8_t* gray_rank)
+                            const uint16_t* gray,
+                            const uint16_t* gray_rank)
 {
     if (!ctx || !ctx->writable) return -1;
     if (!name || gray_index < 0) return -1;
@@ -536,8 +536,8 @@ int hilbert_tables_add_gray(hilbert_tables_ctx_t* ctx,
 int hilbert_tables_add_path(hilbert_tables_ctx_t* ctx,
                             const char* name, int k,
                             int gray_index, int path_index,
-                            const uint8_t* child_entry,
-                            const uint8_t* child_dir)
+                            const uint16_t* child_entry,
+                            const uint16_t* child_dir)
 {
     if (!ctx || !ctx->writable) return -1;
     if (!name || gray_index < 0 || path_index < 0) return -1;
@@ -574,7 +574,7 @@ static const char* ALL_FAMILY_NAMES[] = {
 };
 
 int hilbert_tables_gray_exists(hilbert_tables_ctx_t* ctx, int k,
-                               const uint8_t* gray)
+                               const uint16_t* gray)
 {
     if (!ctx || !gray) return -1;
     if (k < MIN_K || k > MAX_K) return -1;
@@ -593,10 +593,10 @@ int hilbert_tables_gray_exists(hilbert_tables_ctx_t* ctx, int k,
             }
 
             /* Read and compare */
-            uint8_t* existing = read_dataset(ctx->file_id, path, size);
+            uint16_t* existing = read_dataset(ctx->file_id, path, size);
             if (!existing) continue;
 
-            int match = (memcmp(existing, gray, size) == 0);
+            int match = (memcmp(existing, gray, size * sizeof(uint16_t)) == 0);
             free(existing);
 
             if (match) {
@@ -610,7 +610,7 @@ int hilbert_tables_gray_exists(hilbert_tables_ctx_t* ctx, int k,
 
 int hilbert_tables_path_exists(hilbert_tables_ctx_t* ctx,
                                const char* name, int k, int gray_index,
-                               const uint8_t* child_entry)
+                               const uint16_t* child_entry)
 {
     if (!ctx || !name || !child_entry) return -1;
     if (k < MIN_K || k > MAX_K) return -1;
@@ -628,10 +628,10 @@ int hilbert_tables_path_exists(hilbert_tables_ctx_t* ctx,
         }
 
         /* Read and compare */
-        uint8_t* existing = read_dataset(ctx->file_id, path, size);
+        uint16_t* existing = read_dataset(ctx->file_id, path, size);
         if (!existing) continue;
 
-        int match = (memcmp(existing, child_entry, size) == 0);
+        int match = (memcmp(existing, child_entry, size * sizeof(uint16_t)) == 0);
         free(existing);
 
         if (match) {
@@ -686,7 +686,7 @@ int hilbert_tables_path_count(hilbert_tables_ctx_t* ctx, const char* name,
 
 int hilbert_tables_read_gray(hilbert_tables_ctx_t* ctx,
                              const char* name, int k, int gray_index,
-                             uint8_t* gray_out)
+                             uint16_t* gray_out)
 {
     if (!ctx || !name || !gray_out) return -1;
     if (k < MIN_K || k > MAX_K) return -1;
@@ -699,7 +699,7 @@ int hilbert_tables_read_gray(hilbert_tables_ctx_t* ctx,
     hid_t dset = H5Dopen2(ctx->file_id, path, H5P_DEFAULT);
     if (dset < 0) return -1;
 
-    herr_t status = H5Dread(dset, H5T_NATIVE_UINT8, H5S_ALL, H5S_ALL,
+    herr_t status = H5Dread(dset, H5T_NATIVE_UINT16, H5S_ALL, H5S_ALL,
                             H5P_DEFAULT, gray_out);
     H5Dclose(dset);
 

@@ -1,0 +1,419 @@
+
+
+1-axis to define a path which we write here in terms of the mismatch
+variable.
+\begin{equation}
+\chi^H_0=\mathbf{0},\qquad
+\chi^H_w=
+\begin{cases}
+\mathbf{e}_{1}, & w\ \text{odd},\\[2pt]
+\mathbf{e}_{1} \vplus \mathbf{e}_{r(w)}, & w\ \text{even},\ w>0.
+\end{cases}
+\end{equation}
+This meets boundary conditions at $\chi^H_0=0$ and the endpoint $\chi^H_{2^n-1}=1$.
+
+Constraints on the mismatch variable require that $(\chi^H_w)_{1}$ be nonzero
+for all odd steps but otherwise don't limit the value of $\chi^H_w$. We can
+take advantage of that to create a subspace of solutions near the one
+Hamilton defined.
+
+Start from the adjacency constraint Eq.~\ref{eq:s-walk} (line 766):
+$$\chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}$$
+Apply it at step $w-1$:
+$$\chi_w = \chi_{w-1} \vplus \mathbf{e}_{a_{w-1}}\text{with} {w \to w-1}$$
+Apply it at step $w$:
+$$\chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}$$
+Substitute the first into the second:
+$$\chi_{w+1} = (\chi_{w-1} \vplus \mathbf{e}_{a_{w-1}}) \vplus \mathbf{e}_{a_w}$$
+XOR both sides with $\chi_{w-1}$ (using $x \vplus x = \mathbf{0}$ in $\mathbb{F}_2^n$):
+$$\chi_{w-1} \vplus \chi_{w+1} = \mathbf{e}_{a_{w-1}} \vplus \mathbf{e}_{a_w}$$
+That's the whole derivation — just two applications of the adjacency constraint and associativity/cancellation in $\mathbb{F}_2^n$.
+
+The two-step relation. For odd $w$ with $w-1$ and $w+1$ both even, adjacency gives:
+  $$\chi_{w+1} = \chi_{w-1} \vplus \mathbf{e}_{a_{w-1}} \vplus \mathbf{e}_{a_w}$$
+  where $a_{w-1}$ and $a_w$ are the mismatch-walk axes (the bits that flip at each step). This pins down the pair ${a_{w-1}, a_w}$
+  — they must satisfy:
+  $$\mathbf{e}_{a_{w-1}} \vplus \mathbf{e}_{a_w} = \chi_{w-1} \vplus \chi_{w+1}$$
+
+  The problem on line 1332. You wrote $\mathbf{e}_{d_{w-1}} + \mathbf{e}_{d_w}$, using the Gray code step directions $d$. But it
+  should use the mismatch-walk axes $a$, or better yet, just compute the right-hand side directly from the known even values. For
+  Hamilton's solution $a_w = d_w$ happens to hold at odd $w$, but $a_{w-1} \neq d_{w-1}$ in general ($a_{w-1} = r(w-1)$ while
+  $d_{w-1} = r(w) = 1$).
+
+For Hamilton's solution at interior odd $w$, compute both $a$ values from adjacency (Eq.~\ref{eq:s-walk}) and both $d$ values
+  from the ruler relation $d_w = r(w+1)$ (Eq.~\ref{eq:hub-bit-def}):
+                                                                                                                                  
+  Step $w$ (odd $\to$ even):
+  $$\mathbf{e}_{a_w} = \chi^H_w \vplus \chi^H_{w+1} = \mathbf{e}_1 \vplus (\mathbf{e}_1 \vplus \mathbf{e}_{r(w+1)}) =                  
+  \mathbf{e}_{r(w+1)}$$                                                                 
+  $$d_w = r(w+1)$$
+  $$\Rightarrow a_w = d_w = r(w+1)$$
+
+  Step $w-1$ (even $\to$ odd):
+  $$\mathbf{e}_{a_{w-1}} = \chi^H_{w-1} \vplus \chi^H_w = (\mathbf{e}_1 \vplus \mathbf{e}_{r(w-1)}) \vplus \mathbf{e}_1 =
+  \mathbf{e}_{r(w-1)}$$
+  $$d_{w-1} = r(w) = 1 \quad\text{(since $w$ is odd)}$$
+  $$\Rightarrow a_{w-1} = r(w-1) \neq 1 = d_{w-1}$$
+
+  The last inequality holds because $w-1$ is even and $\geq 2$ for interior odd $w$, so $\operatorname{ctz}(w-1) \geq 1$, giving
+  $r(w-1) \geq 2$.
+
+
+  The direct computation. Since both even values are fixed by Hamilton:
+  $$\chi_{w-1} \vplus \chi_{w+1} = (\mathbf{e}_1 \vplus \mathbf{e}_{r(w-1)}) \vplus (\mathbf{e}_1 \vplus \mathbf{e}_{r(w+1)}) =
+  \mathbf{e}_{r(w-1)} \vplus \mathbf{e}_{r(w+1)}$$
+
+  So ${a_{w-1}, a_w} = {r(w-1), r(w+1)}$, and there are exactly two choices for $\chi_w$:
+
+\begin{enumerate}
+  \item Flip $r(w-1)$ first (Hamilton): $\chi_w = \chi_{w-1} \vplus \mathbf{e}_{r(w-1)} = \mathbf{e}_1$
+  \item Flip $r(w+1)$ first (Alternative A): $\chi_w = \chi_{w-1} \vplus \mathbf{e}_{r(w+1)} = \mathbf{e}_1 \vplus \mathbf{e}_{r(w-1)}
+  \vplus \mathbf{e}_{r(w+1)}$
+\end{enumerate}
+  Both have $(\chi_w)_1 = 1$ (since $r(w-1) \geq 2$ and $r(w+1) \geq 2$ for interior odd $w$), so the face constraint is satisfied
+  either way. The perturbation $\phi_w = \mathbf{e}_{r(w-1)} \vplus \mathbf{e}_{r(w+1)}$ lives entirely outside bit 1, which is why
+   it can be freely toggled.
+
+Keep the even values the same in Eq.~\ref{eq:hamilton-mismatch}. The goal
+is to find odd values for which $d_w=1$ and the path can return to the
+even value in $\chi^H_w.$ For a given odd $w$, walk through the steps from
+the previous even value to the next.
+$$\chi_{w-1} \vplus \chi_{w+1} = (\mathbf{e}_1 \vplus \mathbf{e}_{r(w-1)}) \vplus (\mathbf{e}_1 \vplus \mathbf{e}_{r(w+1)}) =
+  \mathbf{e}_{r(w-1)} \vplus \mathbf{e}_{r(w+1)}$$
+\begin{equation}
+    \chi_{w+1} = \chi_{w-1} + \mathbf{e}_{d_{w-1}} + \mathbf{e}_{d_{w}}
+\end{equation}
+We can choose to add $\mathbf{e}_{r(w-1)}\vplus \mathbf{e}_{r(w+1)}$ to the
+odd $\chi_w$ or not.
+
+
+
+For each interior odd $w \in \{3,5,\ldots,2^n-3\}$ define
+$\phi_w\in V_n$.
+\begin{equation}
+  \phi_w = \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}
+\end{equation}
+
+
+\hrule
+
+In this section, we show that the mismatch variable reduces the discovery of
+closed-form paths for the \brgc to the addition of terms that stay within 
+a subspace that obeys constraints.
+
+For the \brgc, Eq.~\ref{eq:gray-code-axis} implies $d_w=1$ for every even $w$, so it is convenient to keep
+that bit on. The goal is to find a function that follows $d_w$ for the odd bits.
+The step $d_w$ is the well-known ruler function, here rotated by one so that the low bit becomes $e_1$.
+We can define the rotated ruler.
+\begin{equation}
+r(t) \coloneqq \big(\operatorname{ctz}(t)+1\big)\bmod n.
+\label{eq:hub-bit-def}
+\end{equation}
+This is related to the step direction by Eq.~\ref{eq:rotated-step-axis} so that
+$r(t)=d_{t-1}$.
+Then we can use this to specify Hamilton's closed-form curve as a mismatch walk
+which minimally meets constratins on $\chi_w$.
+
+The walk must start at $\chi_0=0$, and it is defined to end at $\chi_{2^n-1}=1$
+which meets the final boundary condition.
+
+Given the multiplicity of valid paths~\cite{haverkort2016many}, it is possible to construct a family of closed
+forms. Here are two that produce different paths in $n=3$.
+
+Alternative~A sets $\chi_0=\mathbf{0}$ and $\chi_1=\chi_{2^n-1}=\mathbf{e}_{1}$.
+For even $w>0$ set $\chi_w=\mathbf{e}_{1}\vplus \mathbf{e}_{r(w)}$ as before, but for interior odd $w$ set
+\begin{equation}
+\chi_0=\mathbf{0},\qquad
+\chi_w=
+\begin{cases}
+\mathbf{e}_{1}\vplus \mathbf{e}_{r(w-1)}\vplus \mathbf{e}_{r(w+1)}, & w\ \text{odd},\\
+\mathbf{e}_{1} \vplus \mathbf{e}_{r(w)}, & w\ \text{even},\ w>0.
+\end{cases}
+\label{eq:alt-a-formula}
+\end{equation}
+
+Alternative~B uses the same even-step rule, and for odd $w\notin\{1,2^n-1\}$ set
+\begin{equation}
+\chi_w =
+\begin{cases}
+\mathbf{e}_{1}, & w\equiv 1\pmod 4,\\
+\mathbf{e}_{1}\vplus \mathbf{e}_{r(w-1)}\vplus \mathbf{e}_{r(w+1)}, & w\equiv 3\pmod 4.
+\end{cases}
+\label{eq:alt-b-formula}
+\end{equation}
+Alternatives~A and~B can be verified by calculating $(\chi_{w})_{d_w}$ for each step.
+
+Both alternatives satisfy Eq.~\ref{eq:s-walk}--Eq.~\ref{eq:s-face}, hence both yield valid (but different) closed-form rules
+for $(\ell_w^{\mathrm{in}},a_w)$ via $\ell_w^{\mathrm{in}}=h_w\vplus \chi_w$ and $a_w$ from $\chi_w\vplus \chi_{w+1}$.
+The resulting mismatch sequences differ for $n=3$.
+\begin{equation}
+\begin{array}{rcl}
+\text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
+\text{Alt A:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 111,\ 110,\ 010,\\
+\text{Alt B:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 010,\ 110,\ 010.
+\end{array}
+\label{eq:mismatch-sequences}
+\end{equation}
+These are three distinct families of directed-edge tables for the same Gray code.
+
+\subsection{Alternative Closed Forms}
+                                                                               
+Hamilton's closed form is one corner of a larger family. The even-index skeleton $\chi_{2m}=\mathbf{e}_{1}\vplus\mathbf{e}_{r(2m)}$ is shared by             
+every member; the degrees of freedom live at the interior odd indices.
+\begin{lemma}[Square face at odd indices]\label{lem:square-face}                                                                                                        
+For every interior odd index $w\in\{3,5,\dots,2^n-3\}$, the flanking
+even states $\chi_{w-1}$ and $\chi_{w+1}$ differ in exactly two non-hub
+coordinates, $r(w-1)$ and $r(w+1)$.
+\end{lemma}
+\begin{proof}
+Since $w$ is odd, exactly one of $w\pm 1$ is $\equiv 2\pmod{4}$
+(with $\operatorname{ctz}=1$) and the other is $\equiv 0\pmod{4}$
+(with $\operatorname{ctz}\ge 2$).  Hence $r(w-1)\neq r(w+1)$, and
+\[
+  \chi_{w-1}\vplus\chi_{w+1}
+  = \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)},
+\]
+which has Hamming weight two.
+\end{proof}
+
+Two vertices at distance two in $Q_n$ span a square face with exactly
+two common neighbors.  For the flanking pair above, the two common
+neighbors with the hub bit on are
+\begin{equation}\label{eq:square-corners}
+  \mathbf{e}_{1}
+  \qquad\text{and}\qquad
+  \mathbf{e}_{1}\vplus\mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}.
+\end{equation}
+Both are adjacent to $\chi_{w-1}$ and $\chi_{w+1}$ and both satisfy the
+face constraint $(\chi_w)_{d_{w-1}}=1$, since the hub bit is on in each
+case. So $\chi_w$ has exactly two valid choices: the hub corner
+$\mathbf{e}_1$ (Hamilton's choice) or the opposite corner.
+
+\begin{definition}[Toggle vector]\label{def:toggle}
+For each interior odd $w\in\{3,5,\dots,2^n-3\}$, define
+$\phi^{(w)}\in (V_n)^{2^n}$ by
+\[
+  \phi^{(w)}_j =
+  \begin{cases}
+    \mathbf{e}_{r(w-1)}\vplus\mathbf{e}_{r(w+1)}, & j=w,\\
+    \mathbf{0}, & j\neq w.
+  \end{cases}
+\]
+\end{definition}
+
+\begin{theorem}[Affine family of \brgc\ curves]\label{thm:affine-family}
+Let $\chi^{H}$ denote Hamilton's mismatch walk,
+Eq.~\eqref{eq:hamilton-mismatch}.  For any choice of coefficients
+$\alpha_w\in\{0,1\}$ indexed by interior odd
+$w\in\{3,5,\dots,2^n-3\}$,
+\begin{equation}\label{eq:affine-family}
+  \chi^{(\alpha)}_j
+  = \chi^{H}_j \vplus
+    \bigoplus_{\substack{w\in\{3,5,\dots,2^n-3\}}} \alpha_w\,\phi^{(w)}_j
+\end{equation}
+is a valid mismatch walk satisfying
+Eq.~\eqref{eq:s-walk}--\eqref{eq:s-face} with the boundary conditions
+of Eq.~\eqref{eq:mismatch-boundary-conditions}.
+\end{theorem}
+
+\begin{proof}
+Toggle $\phi^{(w)}$ changes only position $w$ of the mismatch
+sequence, swapping $\chi_w$ between the two common neighbors of
+$\chi_{w-1}$ and $\chi_{w+1}$ identified in
+Eq.~\eqref{eq:square-corners}.  Because both neighbors satisfy the
+walk constraint (adjacency to both flanking even states) and the face
+constraint (hub bit on), validity is preserved.  Toggles at different
+odd indices have disjoint support, so they compose freely.
+\end{proof}
+
+The family has $2^{n-1}-2$ independent toggles, giving
+$2^{\,2^{n-1}-2}$ distinct curves.  Hamilton, Alternative~A, and
+Alternative~B are the special cases
+\begin{equation}\label{eq:toggle-patterns}
+\begin{aligned}
+  \text{Hamilton:}\quad & \alpha_w = 0 \text{ for all } w,\\
+  \text{Alt~A:}\quad & \alpha_w = 1 \text{ for all } w,\\
+  \text{Alt~B:}\quad & \alpha_w = [w\equiv 3\pmod{4}].
+\end{aligned}
+\end{equation}
+Their mismatch sequences coincide for $n=2$ and diverge for $n\ge 3$.
+For $n=3$ the two interior odd indices $w\in\{3,5\}$ give four curves:
+\begin{equation}
+\begin{array}{rccl}
+(\alpha_3,\alpha_5)=(0,0) & \text{Hamilton:} && 000,\ 010,\ 110,\ 010,\ 011,\ 010,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(1,1) & \text{Alt A:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 111,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(1,0) & \text{Alt B:}    && 000,\ 010,\ 110,\ 111,\ 011,\ 010,\ 110,\ 010,\\
+(\alpha_3,\alpha_5)=(0,1) & \text{Alt C:}    && 000,\ 010,\ 110,\ 010,\ 011,\ 111,\ 110,\ 010.
+\end{array}
+\label{eq:mismatch-sequences2}
+\end{equation}
+
+\begin{remark}
+This family does not exhaust all valid \brgc\ curves.  The full
+solution count for $n=4$ is $5733$, which is not a power of two, so
+the complete solution set is not an affine subspace.  The additional
+solutions arise from non-minimal even-index skeletons where
+$\chi_{2m}$ carries more than one spoke bit beyond $\mathbf{e}_1$.
+\end{remark}
+
+\begin{remark}
+The affine parametrization is valuable in high dimensions where
+exhaustive search via Alg.~\ref{alg:hub-state} is impractical.  At
+$n=10$ the family contains $2^{510}$ closed-form curves.  Each is
+specified by a bit vector $\alpha$ and evaluated in $\mathcal{O}(1)$
+per mismatch state, enabling sampling-based comparison of locality
+without search.
+\end{remark}
+
+
+
+
+
+
+
+
+
+
+
+Because Hilbert curves are used for optimization of code, they have attracted bit-shifting wizardry~\citep{butz2006alternative,hamilton2006compact}. That wizardry can be disconnected from the surety of group-theoretic arguments~\citep{alber2000multidimensional,bradley2022behaviour}. This work lifts the abstraction of bit-shifting by using the space $\mathbb{F}_2^n$ which is equipped with an addition and a multiplication, but we need only the addition (an \textsc{xor}). This space will let the text speak clearly about automorphisms, but it also introduces a challenge when we move from the hypercube to lattices of extent greater than $\{0,1\}^n$. We address that challenge by using an embedding operator. The goal is to advance proofs with mechanical rules that lead us to efficient algorithms.
+
+A short section restates the gluing constraints of child hypercubes in $\mathbb{F}_2^n$. This is in the spirit of \citet{alber2000multidimensional} who assume a lattice-continuous orientation table exists before proving its symmetries. The goal is to present the mismatch variable.
+
+
+
+
+This article studies the existence and generation of orientation tables, which we sometimes call that path through the child hypercubes. We show that the set of allowed tables can be reduced to a walk in a space that relates a parent binary hypercube to a child binary hypercube, which we call a \emph{mismatch variable}. That mismatch variable will help us understand the two main classes of Hilbert curves, those that use binary reflected Gray codes (\brgc), and those that do not.
+
+
+
+
+Space-filling curves provide a locality-preserving mapping between multidimensional
+space and a linear index. The analysis of these curves attracts a broad range
+of disciplines, from group theory~\cite{alber1998multi,cannon2007group} and
+combinatorics~\cite{dvovrak2007hamiltonian} to automata~\cite{bader2012space}.
+More broad are the applications, with a rich history in database indexing,
+high-performance computing, and now artificial intelligence.
+
+While early forms of the Hilbert curve were lauded for their ability to induce
+spatial locality~\cite{butz2006alternative}, later work has sought to improve
+on this application by using mixed-radix implementations~\cite{bradley2022behaviour},
+compact representations with unequal side lengths~\cite{hamilton2008compact},
+or a panoply of different space-filling curves~\cite{bos2015hyperorthogonal}.
+These alternatives make space-filling curves on domains of different sizes
+or compute those curves more quickly or generate varieties of curves that may
+have better locality properties~\cite{bos2015hyperorthogonal,haverkort2016many,haverkort2010locality}.
+
+The state of the art for Hilbert curves, both in terms of computation and
+supporting unequal domains, are the compact Hilbert indices by
+Hamilton and Rao-Chaplin~\cite{hamilton2008compact}. Their work creates a
+curve that is a bijection between points and indices but is not lattice-continuous
+in those indices. It relies heavily on the symmetries of the binary-reflected
+Gray code for the existence of solutions and closed-form expression.
+
+Every Hilbert curve is defined by a Gray code and a set of transforms that
+define a continuous path through that Gray code one level down~\cite{alber2000multidimensional}.
+We propose an isomorphism between the continuous path and a constrained walk
+in a hypercube, greatly simplifying the analysis and discovery of paths
+that support lattice-continuous Hilbert curves. This allows us to prove
+the existence of Hilbert curves for any Gray code and for unequal dimensions
+using any Gray code.
+
+The approach here phrases the problem not as group actions, as in Alber~\cite{alber1998multi},
+or as bit-shifting, as in Hamilton~\cite{hamilton2006compact}. This paper works within
+$\mathbb{F}_2^n$, the $n$-dimensional vector space over the binary field. Elements of this space
+are binary strings of length $n$ (or $n$-bit vectors), where addition corresponds to
+bitwise XOR operators.
+This clarifies that the most important symmetries are affine
+transformations of the hypercube, not of the Gray code itself, but it also
+enables concise derivation of a linear-time algorithm for a Hilbert curve.
+It takes us from ``1536 curves exist'' for the \brgc~\cite{haverkort2016many}
+to the ability to generate
+a gluing path for any Hamiltonian Gray code in $\mathcal{O}(n)$ time.
+Then we can deploy that path to encode and decode points on lattices
+whose dimensions are unequal powers of two in $\mathcal{O}(M)$ where $M$
+is the bits that represent a point in the hypercube. This incurs no expense over the
+algorithms of Hamilton and Rao-Chaplin. It is a framework to harness
+the full family of Hilbert-like curves that Alber told us must exist~\cite{alber1998multi}.
+
+\subsection{Technical Overview}
+
+Sections~\ref{sec:preliminaries}--\ref{sec:unequal-side-lengths} are the theoretical
+underpinnings of the later sections.
+After related work and preliminaries, we make in Sec.~\ref{sec:two-level-construction}
+an inductive kernel, not from a two-dimensional
+Hilbert curve but from two levels of a Hilbert curve in $k$ dimensions. That allows us
+to define the isomorphism between paths through a Gray code an a constrained walk on
+a hypercube in Sec.~\ref{sec:mismatch}. Given the multiplicity of possible paths,
+we can make a saturation argument for the existence of a path through any Gray code
+in Sec.~\ref{sec:existence}. The next section completes that argument using induction.
+Given the machinery preceding, Sec.~\ref{sec:unequal-side-lengths} can walk quickly through
+modifications of the existence proofs. Practitioners looking to implement algorithms
+can skip to Sec.~\ref{sec:automated-generation} and Sec.~\ref{sec:construction} where
+we describe algorithms to create paths through Gray codes and, finally, encode and decode
+them.
+
+-------------------
+
+This work relies first on our understanding of binary Gray codes, from Rubin's early work~\cite{rubin1974search}
+to Knuth's treatise~\cite{knuth2004art} which emphasized the importance of the direction
+of movement from vertex to vertex. While Haverkort explored Gray codes that aren't Hamiltonian cyclic,
+such as the monotone Gray code~\cite{bos2015hyperorthogonal}, they are not considered here.
+
+The group theoretic understanding of Hilbert curves was improved considerably by
+Alber and Niedermeier's analysis of symmetries and use of generating elements~\cite{alber2000multidimensional}.
+This work assumes the existence of a path through a Gray code, called an ``indexing,''
+and constructs recursive, lattice-continuous Hilbert curves from generators of an indexing.
+This paper focuses on the existence and construction of those indexings, given a Gray code.
+
+Using a similar group-theoretic approach, Bradley and Jahn developed a 
+mixed-radix Hilbert curve with indices that are not powers of two~\cite{bradley2022behaviour}.
+They use the solid theoretical basis to implement an on-demand adaptive
+refinement of the Hilbert curve that enables finer detail in the places where there
+are more points. This work adds to that toolkit by creating Hilbert curves
+with unequal dimensions that remain lattice continuous. It also expands
+on their use of the \brgc by defining curves for multiple Gray codes, which should
+allow for further problem-dependent optimization of locality.
+
+The modern approach to locality of data access using Hilbert curves is the exploration by
+Franco et al.~\cite{franco2018alternative,franco2025pareto}. They statistically sample from
+all possible Hilbert curves based on the binary-reflected Gray code (\brgc). Their work highlights
+how important it is to be able to generate from the full space of curves,
+and this paper expands on that space of curves. There is still need to support broader
+classes of Hilbert curves using table generation to overcome the difficulty
+of making Hilbert curves that aren't the \brgc~\cite{kamata1997address}.
+
+There is a body of work on the computation of Hilbert curves, starting with Butz's explanation
+of bit planes~\cite{butz2006alternative}. Lawder's thesis clarified the algorithm as a descent
+through levels of the bit planes, accumulating rotations~\cite{lawder2000calculation}. It became
+the basis for most modern implementations that maps a point to a Hilbert index or a Hilbert
+index to a point.
+
+There are variations on those two maps. Butz also defined a mapping from a floating-point
+value to a Hilbert point by using the bit representation of the float as an integer point~\cite{butz2006alternative}. The most current usage of this technique is exhibited by the \textsc{cgal}
+project which sorts points using a short-circuited comparison operator~\cite{cgal:dd-ss-26a}.
+
+There are also computational variants of Hilbert calculations that focus on how to calculate the
+next map for a neighboring point or a neighboring index.
+The SFCGen paper cites a website from Doug Moore for incremental calculation of points~\cite{jin2005sfcgen}.
+There is also a Lindenmayer system approach that looks at all of the maps you can think of,
+citing them as $\mathcal{O}(\log n)$ in the dimension of the curve~\cite{lunnon2013hilbert}.
+Bartholdi and Goldsman discuss finding predecessors and successors discuss neighbor-finding
+through vertex labeling~\cite{bartholdi2001vertex}, and Chen et al discuss next indices for a 2D variant
+of the Hilbert curve~\cite{chen2007new}, but this presentation gives an explicit stack-based
+approach to streaming through neighboring Hilbert indices or, later in the section, neighboring points.
+
+It is often the case that the domain of interest is not square or not a hypercube.
+The simplest solution is to use a subset of a Hilbert curve that is a hypercube, but this
+can cause index representations to be much larger, and it forgoes lattice continuity within
+the desired domain. Hamilton and Rao-Chaplin present a technique, based on Lawder's presentation,
+that packs the bits of a Hilbert index into a minimal representation for a hyperrectangle
+where sides are powers of two~\cite{hamilton2006compact,hamilton2008compact}. This packing
+isn't lattice continuous in most cases, as shown in Fig.~\ref{fig:discontinuity-example}.
+
+The successes of Hamilton's papers motivated the investigations below.
+Their definition of active axes and ability to discover a closed-form for a set
+of transforms that define a path through the \brgc (at least for
+equal axes) suggested that further study of the problem's symmetries could clarify
+how to construct a lattice-continuous version. We find that it is not the
+symmetries of the \brgc that guarantee a Hilbert curve but the symmetries of
+the unit hypercube.

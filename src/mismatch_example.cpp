@@ -12,7 +12,7 @@
 #include "setup_hilbert.h"
 
 // Format a k-bit value as binary string
-static void format_binary(uint8_t val, int k, char* buf) {
+static void format_binary(uint16_t val, int k, char* buf) {
     for (int i = k - 1; i >= 0; i--) {
         buf[k - 1 - i] = ((val >> i) & 1) ? '1' : '0';
     }
@@ -20,8 +20,8 @@ static void format_binary(uint8_t val, int k, char* buf) {
 }
 
 // Find which axis changed between two k-bit values (returns -1 if none or multiple)
-static int find_changed_axis(uint8_t chi_w, uint8_t chi_next, int k) {
-    uint8_t diff = chi_w ^ chi_next;
+static int find_changed_axis(uint16_t chi_w, uint16_t chi_next, int k) {
+    uint16_t diff = chi_w ^ chi_next;
     if (diff == 0) return -1;
 
     // Check if exactly one bit changed
@@ -52,7 +52,7 @@ int main(int argc, char** argv) {
     // Note: fallback to BRGC is used automatically for dimensions without the requested table
 
     // Arrays to store values for all positions
-    uint8_t h[8], d[8], u[8], chi[8];
+    uint16_t h[8], d[8], u[8], chi[8];
     int a[8];
 
     // Compute values for each child position

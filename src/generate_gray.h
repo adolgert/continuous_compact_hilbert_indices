@@ -20,8 +20,9 @@ enum class GrayCodeType {
 };
 
 // Main generation functions
-// k = dimension (1-8), returns vector of length 2^k
+// k = dimension, returns vector of length 2^k
 // gray[w] = vertex (bitmask) at position w in the path
+// Random: supports k up to 30 (recursive decomposition for k > 8)
 
 std::vector<u32> generate_brgc(int k);
 std::vector<u32> generate_monotone(int k);

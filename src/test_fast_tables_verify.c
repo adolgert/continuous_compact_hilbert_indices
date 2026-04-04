@@ -13,7 +13,7 @@
 #include <string.h>
 
 /* Compute BRGC for verification */
-static uint8_t brgc(uint8_t i) { return i ^ (i >> 1); }
+static uint16_t brgc(uint16_t i) { return i ^ (i >> 1); }
 
 /* Count trailing ones in binary representation */
 static uint32_t trailing_ones(uint32_t x)
@@ -28,21 +28,21 @@ static uint32_t trailing_ones(uint32_t x)
 }
 
 /* Hamilton's standard child_entry for BRGC */
-static uint8_t child_entry_std(uint32_t w)
+static uint16_t child_entry_std(uint32_t w)
 {
     if (w == 0u)
         return 0u;
-    return brgc((uint8_t)((w - 1u) & ~1u));
+    return brgc((uint16_t)((w - 1u) & ~1u));
 }
 
 /* Hamilton's standard child_dir for BRGC */
-static uint8_t child_dir_std(uint32_t w, uint32_t k)
+static uint16_t child_dir_std(uint32_t w, uint32_t k)
 {
     if (w == 0u)
         return 0u;
     if ((w & 1u) != 0u)
-        return (uint8_t)(trailing_ones(w) % k);
-    return (uint8_t)(trailing_ones(w - 1u) % k);
+        return (uint16_t)(trailing_ones(w) % k);
+    return (uint16_t)(trailing_ones(w - 1u) % k);
 }
 
 /* Verify that gray is a valid Gray code: a permutation where consecutive
@@ -56,7 +56,7 @@ static int verify_gray_code(hilbert_tables_ctx_t *ctx, int k)
 
     for (uint32_t w = 0; w < size; w++)
     {
-        uint8_t g = hilbert_gray_ctx(ctx, k, w);
+        uint16_t g = hilbert_gray_ctx(ctx, k, w);
         if (g >= size)
         {
             free(seen);
@@ -72,8 +72,8 @@ static int verify_gray_code(hilbert_tables_ctx_t *ctx, int k)
         /* Check Gray code property: consecutive elements differ by 1 bit */
         if (w > 0)
         {
-            uint8_t prev = hilbert_gray_ctx(ctx, k, w - 1);
-            uint8_t diff = g ^ prev;
+            uint16_t prev = hilbert_gray_ctx(ctx, k, w - 1);
+            uint16_t diff = g ^ prev;
             /* diff should be a power of 2 */
             if (diff == 0 || (diff & (diff - 1)) != 0)
             {
@@ -94,8 +94,8 @@ static int verify_gray_rank(hilbert_tables_ctx_t *ctx, int k)
 
     for (uint32_t w = 0; w < size; w++)
     {
-        uint8_t g = hilbert_gray_ctx(ctx, k, w);
-        uint8_t r = hilbert_gray_rank_ctx(ctx, k, g);
+        uint16_t g = hilbert_gray_ctx(ctx, k, w);
+        uint16_t r = hilbert_gray_rank_ctx(ctx, k, g);
         if (r != w)
             return 0;
     }
@@ -114,8 +114,8 @@ static int verify_child_geometry(hilbert_tables_ctx_t *ctx, int k)
     /* All child_dir values should be in [0, k-1] */
     for (uint32_t w = 0; w < size; w++)
     {
-        uint8_t dir = hilbert_child_dir_ctx(ctx, k, w);
-        if (dir >= (uint8_t)k)
+        uint16_t dir = hilbert_child_dir_ctx(ctx, k, w);
+        if (dir >= (uint16_t)k)
             return 0;
     }
 
@@ -127,17 +127,17 @@ static int verify_child_geometry(hilbert_tables_ctx_t *ctx, int k)
     */
 
     /* Check s_0 = 0 */
-    uint8_t g0 = hilbert_gray_ctx(ctx, k, 0);
-    uint8_t e0 = hilbert_child_entry_ctx(ctx, k, 0);
+    uint16_t g0 = hilbert_gray_ctx(ctx, k, 0);
+    uint16_t e0 = hilbert_child_entry_ctx(ctx, k, 0);
     if ((g0 ^ e0) != 0)
         return 0;
 
     /* Check transition constraints */
     for (uint32_t w = 0; w + 1 < size; w++)
     {
-        uint8_t g_curr = hilbert_gray_ctx(ctx, k, w);
-        uint8_t g_next = hilbert_gray_ctx(ctx, k, w + 1);
-        uint8_t diff = g_curr ^ g_next;
+        uint16_t g_curr = hilbert_gray_ctx(ctx, k, w);
+        uint16_t g_next = hilbert_gray_ctx(ctx, k, w + 1);
+        uint16_t diff = g_curr ^ g_next;
 
         /* diff should be a single bit */
         if (diff == 0 || (diff & (diff - 1)) != 0)
@@ -149,17 +149,17 @@ static int verify_child_geometry(hilbert_tables_ctx_t *ctx, int k)
             d_w++;
 
         /* s_{w+1} should have bit d_w set */
-        uint8_t s_next = g_next ^ hilbert_child_entry_ctx(ctx, k, w + 1);
+        uint16_t s_next = g_next ^ hilbert_child_entry_ctx(ctx, k, w + 1);
         if (((s_next >> d_w) & 1) == 0)
             return 0;
     }
 
     /* Check s_{last} has Hamming weight 1 */
-    uint8_t g_last = hilbert_gray_ctx(ctx, k, size - 1);
-    uint8_t e_last = hilbert_child_entry_ctx(ctx, k, size - 1);
-    uint8_t s_last = g_last ^ e_last;
+    uint16_t g_last = hilbert_gray_ctx(ctx, k, size - 1);
+    uint16_t e_last = hilbert_child_entry_ctx(ctx, k, size - 1);
+    uint16_t s_last = g_last ^ e_last;
     int popcount = 0;
-    for (int b = 0; b < 8; b++)
+    for (int b = 0; b < 16; b++)
     {
         if ((s_last >> b) & 1)
             popcount++;
@@ -207,7 +207,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (hilbert_tables_preload(ctx, 8) < 0)
+    if (hilbert_tables_preload(ctx, 10) < 0)
     {
         fprintf(stderr, "Failed to preload tables\n");
         hilbert_tables_close(ctx);
@@ -217,7 +217,7 @@ int main(int argc, char *argv[])
     int all_passed = 1;
 
     printf("Verifying tables for %s (gray=%d, path=%d):\n", name, gray_index, path_index);
-    for (int k = 1; k <= 8; k++)
+    for (int k = 1; k <= 10; k++)
     {
         printf("  k=%d: ", k);
         fflush(stdout);
@@ -233,7 +233,7 @@ int main(int argc, char *argv[])
             uint32_t size = 1u << k;
             for (uint32_t w = 0; w < size && is_std; w++)
             {
-                if (hilbert_gray_ctx(ctx, k, w) != brgc((uint8_t)w))
+                if (hilbert_gray_ctx(ctx, k, w) != brgc((uint16_t)w))
                     is_std = 0;
                 if (hilbert_child_entry_ctx(ctx, k, w) != child_entry_std(w))
                     is_std = 0;
