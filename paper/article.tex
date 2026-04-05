@@ -1248,11 +1248,10 @@ Mismatch states ignore the current location in the unit cube and calculate
 instead the relationship between the parent and child. They reduce the two
 graph edges, from entry to exit and from exit to next entry, into a single step.
 
-At each step, the state space is of size $|V_{n-1}|=2^{n-1}$ because it is limited
-to half of the unit cube by the constraint from $d_w$. If we store the axis
-that leads from one step to the next, then space complexity is $\mathcal{O}(2^{n-1} n)$.
+At each of the $2^{n-1}$ steps, the state space is of size $|V_{n-1}|=2^{n-1}$
+because it is limited to half of the unit cube by the constraint from $d_w$. 
 The number of ways to reach one state from the next is along each of $n$
-axes, so time complexity is $\mathcal{O}(2^{n-1}\cdot n\cdot 2^n)$ or $\mathcal{O}(2^{2n-1}n)$.
+axes, so time complexity is $\mathcal{O}(2^{2n-1}n)$.
 
 This is a significant improvement on graph search because the binary Gray
 code makes traversal of $P_n(2)$ inherently sequential. Once we express
