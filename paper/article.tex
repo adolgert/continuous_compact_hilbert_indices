@@ -162,8 +162,9 @@ Third, we give encoding, decoding, and curve-generation algorithms:
 a dynamic program constructs valid orientation tables for any
 Gray code in $\mathcal{O}(n \cdot 4^n)$\claim{curve generation} time, encoding and decoding on
 hyperrectangles run in $\mathcal{O}(M)$\claim{encode-decode} time matching the
-equal-extent case, and a next-point iterator achieves
-$\mathcal{O}(n)$\claim{next-point} amortized time per point over the full domain.
+equal-extent case, a next-index iterator achieves
+$\mathcal{O}(n)$\claim{next-point} amortized time per point over the full domain,
+and a neighboring-point query achieves $\mathcal{O}(n)$ amortized time per query.
 \end{abstract}
 \noindent\textbf{Keywords:} space-filling curve, Hilbert curve, Gray code
 
@@ -272,12 +273,12 @@ points and, in the algorithms section, will address multi-word representations
 of the Hilbert index.
 \begin{itemize}
   \item A valid gluing path generated in $\Theta(2^n)$ time for all binary cyclic Gray codes.
-  \item A family of closed form paths for the \brgc.
   \item A dynamic program to generate paths in $\mathcal{O}(n4^n)$ time.
+  \item A family of closed form paths for the \brgc.
   \item Encoding and decoding for equal or unequal extents in $\mathcal{O}(M)$
       where $M$ is the sum number of bits in all points.
-  \item An iterator over neighboring points or indices with an amortized
-      time of $\mathcal{O}(m)$ per point.
+  \item A next-index iterator with $\mathcal{O}(n)$ amortized time per point.
+  \item A neighboring-point query with $\mathcal{O}(n)$ amortized time per query.
 \end{itemize}
 These produce a pipeline from generation of Gray code to construction of
 gluing path to Hilbert curve transformation of points.
@@ -1249,12 +1250,12 @@ Graph-based search becomes intractable in higher dimensions~\citep{franco2025par
 
 The dynamic program presented here has the same time complexity
 as an optimized graph-based approach but offers better cache locality in practice.
-At each of the $2^{n-1}$ steps, the state space is of size $|V_{n-1}|=2^{n-1}$
-because it is limited to half of the unit cube by the constraint from $d_w$. 
+At each of the $2^n-1$ steps, the state space is of size $|V_{n-1}|=2^{n-1}$
+because it is limited to half of the unit cube by the constraint from $d_w$.
 The number of ways to reach one state from the next is along each of $n$
 axes, so time complexity is $\mathcal{O}(2^{2n}n)$. The memoization
 space complexity stores $n$-bit state for $2^{n-1}$ reachable states at each
-of the $2^{n-1}$ layers, so it, too, is $\mathcal{O}(2^{2n}n)$.
+of the $2^n-1$ layers, so it, too, is $\mathcal{O}(2^{2n}n)$.
 
 The algorithm starts with a base case at the origin. For each layer, conduct
 a feasibility check for each next state, according to the constraints on
@@ -1977,10 +1978,11 @@ most one bit: $b'_s = b_s \vplus (\Delta_{s-1} \SHL \text{pos}_j)$
 where $\text{pos}_j$ is the position of axis $j$ in the active list.
 
 The pivot level $s^*$ depends on the trailing zeros or ones of the
-coordinate. For uniformly distributed coordinates, the expected value
-of $s^*$ follows the same geometric argument as
-Sec.~\ref{sec:next-index}: the average number of levels recomputed is
-approximately $2^n/(2^n-1)\approx 1$. Each recomputed level requires
+coordinate. A similar geometric argument to
+Sec.~\ref{sec:next-index} applies, but here the carry propagation is
+binary (base~2) rather than base~$2^n$: the average number of levels
+recomputed is approximately $1+\tfrac{1}{2}+\tfrac{1}{4}+\cdots\approx 2$.
+Each recomputed level requires
 $\mathcal{O}(n)$ work for the bit-plane gather and the cyclic affine
 transforms, giving $\mathcal{O}(n)$ amortized cost per neighbor.
 Computing all $2n$ neighbors of a single point shares the cached state
