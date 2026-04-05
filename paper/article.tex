@@ -1240,23 +1240,21 @@ for a general Gray code~\citep{bradley2022behaviour}.
 \subsection{Dynamic Program}\label{sec:dynamic-program}
 
 While the hub state strategy finds one valid curve, the solution space
-is often large. To find curves with specific properties, like maximizing
-locality, we use dynamic programming. The output is tables of pairs $(u_w, a_w)$
+of possible curves is large in dimensions above three.
+The output is tables of pairs $(u_w, a_w)$
 that form lattice-continuous paths through a particular Gray code.
+\citet{alber1998multi} showed that all possible valid curves for a given Gray code can be
+found with traversals of $P_n(2)$ using a graph-based approach that traverses vertices.
+Graph-based search can become intractable in higher dimensions~\citep{franco2025pareto}.
 
-Mismatch states ignore the current location in the unit cube and calculate
-instead the relationship between the parent and child. They reduce the two
-graph edges, from entry to exit and from exit to next entry, into a single step.
-
+The dynamic program presented here has the same time complexity
+as an optimized graph-based approach but offers better cache locality in practice.
 At each of the $2^{n-1}$ steps, the state space is of size $|V_{n-1}|=2^{n-1}$
 because it is limited to half of the unit cube by the constraint from $d_w$. 
 The number of ways to reach one state from the next is along each of $n$
-axes, so time complexity is $\mathcal{O}(2^{2n-1}n)$.
-
-This is a significant improvement on graph search because the binary Gray
-code makes traversal of $P_n(2)$ inherently sequential. Once we express
-the problem in layers, there is no extra bookkeeping to track which vertices
-were visited, and each layer depends only on the previous layer.
+axes, so time complexity is $\mathcal{O}(2^{2n}n)$. The memoization
+space complexity stores $n$-bit state for $2^{n-1}$ reachable states at each
+of the $2^{n-1}$ layers, so it, too, is $\mathcal{O}(2^{2n}n)$.
 
 The algorithm starts with a base case at the origin. For each layer, conduct
 a feasibility check for each next state, according to the constraints on
