@@ -194,7 +194,7 @@ Can we expand the on the parity observations of Butz and Lawder to construct ori
 
 The most recent advancement on the theory of Hilbert curves is the work of \citet{bradley2022behaviour} who created a visualization tool that adaptively refines a Hilbert curve based on point density and supports interleaving of layers with cyclic curves of non-power-of-two extent. They also showed an $\mathcal{O}(2^n)$\claim{bubble-ring} per-call algorithm to generate orientation tables they call ``bubble'' and ``ring.'' This impressive work remains tied to the \brgc. It raises the question of whether there are algorithms of similar order for other Gray codes, or indeed always a Hilbert curve for any binary cyclic Gray code.
 \begin{question}\label{ques:existence-all-gray}
-Does there always exist an orientation table that will create a lattice-continous Hilbert curve given \emph{any} cyclic binary Gray code?
+Does there always exist an orientation table that will create a lattice-continuous Hilbert curve given \emph{any} cyclic binary Gray code?
 \end{question}
 
 Lastly, if we want to understand gluing of curves, we might look at the work of \citet{hamilton2006compact} on Hilbert curves for domains with unequal, power-of-two extents. That work provides an algorithm that is lattice-continuous for \emph{some} domains with unequal extent but not all, and it implies that the existing solutions rely on the symmetry of the \brgc.
@@ -226,7 +226,7 @@ By looking at the relative position of a child cube within its parent,
 we turn graph search into a constrained walk on a hypercube.
 \begin{restatable}[Continuity Reduction]{theorem}{continuityreduction}\label{thm:reduction}
 A recursive Hilbert curve is lattice-continuous if and only if the sequence of mismatch
-states $\chi_w$ satisifes the algebraic constraints
+states $\chi_w$ satisfies the algebraic constraints
 \begin{align}
  \chi_{w+1} = \chi_w \vplus \mathbf{e}_{a_w}, &\quad\text{(Adjacency)}\label{eq:s-walk}\\
  (\chi_{w+1})_{d_w} = 1. &\quad\text{(Face Constraint)}\label{eq:s-face}
@@ -321,7 +321,7 @@ by focusing on the relationship between the parent hypercube orientation within
 the Gray code and the child hypercube orientation. In $V_n$, there is only
 one operator to relate orientations, the exclusive-or. We could relate the
 parent orientation with the child entry, the child exit, or some combination
-of these, but ther resulting space is the same, a constrained walk on the
+of these, but the resulting space is the same, a constrained walk on the
 hypercube, Eq.~\ref{eq:mismatch}.
 Because that reduces the state space for the problem of finding orientation tables, it also clarifies how to make explicit constructions. It is the main tool for the rest of the article.
 
@@ -356,7 +356,7 @@ hub state remains central to the argument.
 
 The idea to apply the mismatch variable to a lattice of unequal extent
 comes from Hamilton's work on compact Hilbert indices~\citep{hamilton2006compact}.
-That work can be opaque becuase it focuses on closed-form solutions at every
+That work can be opaque because it focuses on closed-form solutions at every
 step. If we follow some of the assumptions in that work, such as defining
 rotations that are offset by one, ordering axes from smallest to largest,
 and assuming the \brgc is necessary, then a solution for unequal extents
@@ -392,7 +392,7 @@ a new cyclic automorphism is defined in the $(n+1)$~dimensional space.
 \section{Preliminaries}\label{sec:preliminaries}
 \subsection{Hyperrectangle}\label{sec:hyperrectangle}
 Let dimensions $n\ge 1$ and ordered extents $\mathbf{m}=(m_0,\ldots,m_{n-1})\in \mathbb{N}^n$ where
-$m_0\ge m_1 \ge \ldots m_{n-1}$ define a hyperrectangle.
+$m_0\ge m_1 \ge \ldots \ge m_{n-1}$ define a hyperrectangle.
 \begin{equation}
   P_n(\mathbf{m})=\prod_{j=0}^{n-1}\left\{0,1,\ldots,2^{m_j}-1\right\}
 \label{eq:hyperrectangle}
@@ -481,11 +481,11 @@ T(\mathbf{u},a)\circ y=\rho^a \mathbf{y}\vplus u\qquad a\in \mathbb{Z}, \mathbf{
 \label{eq:cyclic-affine}
 \end{equation}
 A cyclic affine transformation can map any directed edge in $Q_n$ to any other directed edge but
-do not include general permuations of the coordinates. The number of affine automorphisms of the
+do not include general permutations of the coordinates. The number of affine automorphisms of the
 hypercube $Q_n$ is $2^nn\!$\claim{automorphisms} versus the cyclic affine maps number \claim{maps}$n2^n$. For $n=3$, there are 48~automorphisms
 of the hypercube and 24~cyclic affine maps~\citep{lidl1997finite}.
 Note that this definition differs from $T_{e,d}$ of Hamilton and
-Rao-Chaplin becuase it rotates by $d$ rather than $d+1$.
+Rao-Chaplin because it rotates by $d$ rather than $d+1$.
 
 The inverse cyclic affine transform is
 \begin{equation}
@@ -653,7 +653,7 @@ In Sec.~\ref{sec:directed-edges} we will describe how to find paths $(u_w, a_w)$
 consistent with the given Gray code's $d_w$.
 
 Eq.~\ref{eq:glue-low} guarantees lattice continuity across seams given a set
-of exits that are one unit vector away from the entry. Every yclic Gray code
+of exits that are one unit vector away from the entry. Every cyclic Gray code
 has a neighboring exit and entry, so we can always construct a
 table of directed edge-preserving affine transformations, $\mu_w$ from a low-bit Gray code
 to its path-aligned orientation.
@@ -909,7 +909,7 @@ will rely on $\mu_w$.
 
 \section{Existence for any Gray Code}\label{sec:existence}
 
-This seciton presents a universal construction that generates lattice-continuous Hilbert curves for any
+This section presents a universal construction that generates lattice-continuous Hilbert curves for any
 binary Gray code, generalizing previous work that was limited to the \brgc. This argument
 will become an $\mathcal{O}(2^n)$\claim{hub-alg} algorithm where $n$ is the dimension,
 Alg.~\ref{alg:hub-state}, to find a valid path given a random Gray code.
@@ -1161,7 +1161,7 @@ in any dimension without table storage.
 
 Sec.~\ref{sec:existence} constructed a Hilbert curve for every Gray code
 using a hub state (Def.~\ref{def:hub-state}). That construction offers a practical
-algorithm that enables construction of Hilbert cuves with randomly-generated Gray codes.
+algorithm that enables construction of Hilbert curves with randomly-generated Gray codes.
 
 \begin{algorithm}
 \caption{Hub-State Mismatch Construction (All-Ones Path)}
@@ -1815,7 +1815,7 @@ for-loop where the top loop is over the highest level and the most inner loop
 is the lowest level.
 Alg.~\ref{alg:hilbert-stack} treats the nested levels of the index-to-point
 decoding as a stack of transforms. It moves up the stack each time a level completes,
-reusing computatons from all higher levels.
+reusing computations from all higher levels.
 
 If each level had $2^n$ elements, and there were $m$ levels, then the total
 number of levels computed is a geometric sum.
