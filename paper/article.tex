@@ -236,7 +236,15 @@ and $d_w=h_w\vplus h_{w+1}$ is the direction of the seam in the parent Gray code
 \end{restatable}
 
 The mismatch variable reduces the gluing problem to a constrained walk
-which enables proving the broader existence of Hilbert curves.
+on a hypercube. While Sec.~\ref{sec:induction} shows
+a consistent mismatch variable is sufficient to define a Hilbert curve,
+Sec.~\ref{sec:automated-generation} answers Question~\ref{ques:parity} by
+finding closed forms for curves that can be used in high dimensions.
+
+Question~\ref{ques:existence-all-gray} is whether a Hilbert curve exists
+for all cyclic binary Gray codes. This will be shown in Sec.~\ref{sec:existence}
+by explicit construction of a curve which obeys constraints given by
+the mismatch variable from previous sections.
 
 \begin{restatable}[General Existence]{theorem}{existencetheorem}\label{thm:existence-intro}
 For any cyclic binary Gray code, there exists a sequence of mismatch states
@@ -263,10 +271,10 @@ The matrix $\kappa$ embeds the smaller parent $k$-dimensional space in the large
 space, $\kappa^+$ is a left inverse of $\kappa$, and $Z$ is any affine transform.
 \end{restatable}
 
-The resulting algorithms support the two main applications
-of Hilbert curves, those in higher dimensions that require closed-form
-expressions and those in lower dimensions where it is important to
-explore locality properties of different curves.
+While the lemma shows that there always exists a Hilbert curve for any Gray
+code for unequal extents, and thus answers Question~\ref{ques:unequal},
+Sec.~\ref{sec:construction} will show that efficient construction looks
+simpler than Eq.~\ref{eq:transformed-curve-intro}.
 
 This article counts order of algorithms with a word-\textsc{ram} model for
 points and, in the algorithms section, will address multi-word representations
