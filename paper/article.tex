@@ -2185,11 +2185,25 @@ and large adjacency skips~\citep{moon2001analysis}.}
 
 \section{Conclusion}\label{sec:conclusion}
 
-The mismatch variable made it easier to show the existence of lattice-adjacent
-curves for any Gray code. That existence proof enabled a clear statement
-of how curves for active axes embed in the larger space of the child level below
-when extents are unequal. This led to encoding and decoding algorithms that
-are as efficient for unequal dimensions as they are for equal dimensions.
+% what the theory did
+
+\citet{hamilton2008compact} implies that Hilbert curves on domains of unequal
+extent depend on the symmetry of the \brgc. This work investigated that question,
+first by asking whether all cyclic binary Gray codes support Hilbert curves
+(they do) and then by constructing Hilbert curves for unequal extents for all
+Gray codes. The main tool of the proof was the mismatch variable which acted
+as a kind of multidimensional parity constraint.
+
+
+
+The algorithms above for Hilbert curves on domains of unequal extent do fix
+a defect from \citet{hamilton2008compact}, but more importantly they construct
+these curves with no penalty compared to domains of equal extent.
+At the same time, Sec.~\ref{sec:automated-generation} offered several
+new curves that will work for high-dimension applications.
+
+
+% limitations
 
 The presentation has chosen some conventions, such as sorting axes for $P_k(s)$
 and using only Gray curves that exit at $\mathbf{e}_0$. These are affine
@@ -2197,17 +2211,25 @@ permutations away from alternative choices. The approach is limited to
 Gray codes that are Hamiltonian, which excludes the monotone Gray codes
 which exit a different face than they enter. Those might deserve separate treatment.
 
-We could expand this work in directions that have already been shown to be useful.
-For instance, Bradley and Jahn~\cite{bradley2022behaviour} use mixed-radix
-representations that include levels that aren't powers of two. They could exactly
-cover a space of dimension $1024\times 768$.
+% open problems
 
-Similarly, \citet{franco2018alternative} show that locality is important,
-and the algorithms above would speed
-exploration and measurement of large assortments of Hilbert curves making it
-possible to tailor the curve to a particular problem.
+Another limitation of this work is that it focuses on a representation in $\textbf{F}_2^n$
+that is amenable to a word-\textsc{ram} model. 
+\citet{bradley2022behaviour} use mixed-radix representations that include
+levels that aren't powers of two. It is an open problem to combine mixed-radix
+representations with sides of unequal, power-of-two extent.
 
+% what the applications are
 
+Lastly, this paper's central algorithms, Alg.~\ref{alg:point-to-index}
+and Alg.~\ref{alg:index-to-point} can easily replace the currently
+most-used algorithm from \citet{skilling2004programming} because they have
+only one extra dereference of compared to the algorithm for equal extents.
+Further, Sec.~\ref{sec:automated-generation} presented several new
+closed-form curves with which to extend the investigation of
+\citet{franco2018alternative} into the effect of curve selection on
+spatial locality in code. With this in hand, it should be possible to
+tailor the curve to a specific locality problem.
 
 \bibliographystyle{plainnat}
 \bibliography{article}
