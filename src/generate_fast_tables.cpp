@@ -56,207 +56,285 @@ struct Tables
     std::vector<u32> child_dir;   // w -> exit direction index (0..k-1)
 };
 
-// Build tables using GF(2)^k mismatch-state DP.
-// Returns empty Tables{} on failure/invalid input.
-//
-// geometry_seed: If non-zero, shuffle the candidate s_last values to get
-// different valid child geometries for the same Gray code.
-static Tables build_tables_gf2(int k, const std::vector<u32> &gray_seq,
-                               u64 geometry_seed = 0)
-{
-    Tables t;
-    t.k = k;
+// ---------------------------------------------------------------------------
+// Gray code validation and inverse map
+// ---------------------------------------------------------------------------
 
-    if (k <= 0 || k > 31)
-        return {};
-    const u32 N = 1u << (u32)k; // number of child cubes
-    const u32 S = 1u << (u32)k; // number of mismatch states (GF(2)^k)
-    const u32 m = N - 1u;       // number of parent transitions
+// Validate that gray_seq is a Hamiltonian path on Q_k starting at 0,
+// and populate gray_rank (the inverse permutation) and transition
+// dimensions d[w] where gray[w+1] = gray[w] XOR e_{d[w]}.
+// Returns false on invalid input.
+static bool validate_gray_code(int k, const std::vector<u32> &gray_seq,
+                               std::vector<u32> &gray_rank,
+                               std::vector<u8> &transitions)
+{
+    const u32 N = 1u << (u32)k;
+    const u32 m = N - 1u;
 
     if (gray_seq.size() != N)
-        return {};
+        return false;
     if (gray_seq[0] != 0u)
-        return {}; // start cube must be the origin cube
+        return false;
 
-    t.gray = gray_seq;
-
-    // Build inverse map and validate it's a permutation of [0,2^k).
-    t.gray_rank.assign(N, std::numeric_limits<u32>::max());
+    gray_rank.assign(N, std::numeric_limits<u32>::max());
     for (u32 w = 0; w < N; w++)
     {
-        const u32 v = t.gray[w];
+        const u32 v = gray_seq[w];
         if (v >= N)
-            return {};
-        if (t.gray_rank[v] != std::numeric_limits<u32>::max())
-            return {};
-        t.gray_rank[v] = w;
+            return false;
+        if (gray_rank[v] != std::numeric_limits<u32>::max())
+            return false;
+        gray_rank[v] = w;
     }
 
-    // k=1 is trivial.
-    if (k == 1)
-    {
-        t.child_entry = {0u, 0u};
-        t.child_dir = {0u, 0u};
-        return t;
-    }
-
-    // Parent transition dimensions d_w: gray[w+1] = gray[w] XOR e_{d_w}.
-    std::vector<u8> d(m, 0u);
+    transitions.resize(m);
     for (u32 w = 0; w < m; w++)
     {
-        const u32 diff = t.gray[w] ^ t.gray[w + 1u];
+        const u32 diff = gray_seq[w] ^ gray_seq[w + 1u];
         if (!is_pow2(diff))
-            return {}; // not a Gray step
-        d[w] = (u8)ctz32(diff);
-        if ((int)d[w] >= k)
-            return {};
+            return false;
+        transitions[w] = (u8)ctz32(diff);
+        if ((int)transitions[w] >= k)
+            return false;
     }
 
-    // Layered DP over mismatch state s_w in GF(2)^k.
-    //
-    // pred_state[(w*S)+s] = predecessor mismatch state at layer w-1 (or -1 if unreachable)
-    // pred_axis [(w*S)+s] = axis a used to go from predecessor to s (only valid if reachable and w>0)
-    std::vector<i32> pred_state((size_t)N * (size_t)S, -1);
-    std::vector<i32> pred_axis((size_t)N * (size_t)S, -1);
+    return true;
+}
 
-    std::vector<u8> cur((size_t)S, 0), nxt((size_t)S, 0);
+// ---------------------------------------------------------------------------
+// Mismatch-state DP forward pass
+// ---------------------------------------------------------------------------
+
+// Iteration order for the DP. When geometry_seed is 0, axes and states are
+// visited in natural order and the DP is deterministic. A nonzero seed
+// shuffles the iteration order so that a different predecessor is recorded
+// at each step, producing a different valid path through the same Gray code.
+struct DPIterationOrder
+{
+    std::vector<u32> state_order;
+    std::vector<u32> axis_order;
+
+    DPIterationOrder(int k, u32 num_states, u64 geometry_seed)
+        : state_order(num_states), axis_order((size_t)k)
+    {
+        for (u32 i = 0; i < num_states; i++) state_order[i] = i;
+        for (u32 i = 0; i < (u32)k; i++) axis_order[i] = i;
+
+        if (geometry_seed != 0)
+        {
+            std::mt19937_64 rng(geometry_seed);
+            std::shuffle(state_order.begin(), state_order.end(), rng);
+            std::shuffle(axis_order.begin(), axis_order.end(), rng);
+        }
+    }
+
+    void reshuffle(std::mt19937_64 &rng)
+    {
+        std::shuffle(state_order.begin(), state_order.end(), rng);
+        std::shuffle(axis_order.begin(), axis_order.end(), rng);
+    }
+};
+
+// Result of the forward pass: predecessor pointers for reconstruction.
+struct DPResult
+{
+    u32 N;   // 2^k
+    u32 S;   // number of mismatch states (also 2^k)
+    std::vector<i32> pred_state; // (layer * S) + state -> predecessor state
+    std::vector<i32> pred_axis;  // (layer * S) + state -> axis used
+    std::vector<u32> candidates; // reachable final states with Hamming weight 1
+};
+
+// Run the layered mismatch-state DP.
+//
+// At each layer w, state s can transition to s' = s XOR e_a along axis a,
+// subject to the constraint that bit d_w is set in s'. This constraint
+// comes from the seam condition between adjacent child cubes.
+//
+// The forward pass records, for each reachable (layer, state), which
+// predecessor state and axis led to it. The terminal condition requires
+// Hamming weight 1, ensuring the final mismatch can be resolved by a
+// single axis flip.
+static DPResult dp_forward(int k, const std::vector<u8> &transitions,
+                           u64 geometry_seed)
+{
+    const u32 N = 1u << (u32)k;
+    const u32 m = N - 1u;
+
+    DPResult result;
+    result.N = N;
+    result.S = N;  // mismatch states live in GF(2)^k, same cardinality as vertices
+    result.pred_state.assign((size_t)N * (size_t)N, -1);
+    result.pred_axis.assign((size_t)N * (size_t)N, -1);
+
+    std::vector<u8> cur((size_t)N, 0), nxt((size_t)N, 0);
     cur[0] = 1;
-    pred_state[0 * (size_t)S + 0] = -2; // sentinel: start
+    result.pred_state[0] = -2; // sentinel: start
 
-    // Create shuffled orderings for states and axes if randomizing
-    std::vector<u32> state_order(S);
-    std::vector<u32> axis_order((size_t)k);
-    for (u32 i = 0; i < S; i++) state_order[i] = i;
-    for (u32 i = 0; i < (u32)k; i++) axis_order[i] = i;
-
+    DPIterationOrder order(k, N, geometry_seed);
     std::mt19937_64 rng(geometry_seed);
 
     for (u32 w = 0; w < m; w++)
     {
         std::fill(nxt.begin(), nxt.end(), 0);
-        const u32 required = (u32)d[w];
+        const u32 required = (u32)transitions[w];
 
-        // Shuffle iteration order to get different predecessors recorded
         if (geometry_seed != 0)
-        {
-            std::shuffle(state_order.begin(), state_order.end(), rng);
-            std::shuffle(axis_order.begin(), axis_order.end(), rng);
-        }
+            order.reshuffle(rng);
 
-        for (u32 si = 0; si < S; si++)
+        for (u32 si = 0; si < N; si++)
         {
-            u32 s = state_order[si];
+            u32 s = order.state_order[si];
             if (!cur[s])
                 continue;
 
             for (u32 ai = 0; ai < (u32)k; ai++)
             {
-                u32 a = axis_order[ai];
+                u32 a = order.axis_order[ai];
                 const u32 s2 = s ^ (1u << a);
-                // Constraint: (s_{w+1})_{d_w} = 1
                 if (((s2 >> required) & 1u) == 0u)
                     continue;
 
                 if (!nxt[s2])
                 {
                     nxt[s2] = 1;
-                    pred_state[(size_t)(w + 1u) * (size_t)S + (size_t)s2] = (i32)s;
-                    pred_axis[(size_t)(w + 1u) * (size_t)S + (size_t)s2] = (i32)a;
+                    result.pred_state[(size_t)(w + 1u) * (size_t)N + (size_t)s2] = (i32)s;
+                    result.pred_axis[(size_t)(w + 1u) * (size_t)N + (size_t)s2] = (i32)a;
                 }
             }
         }
         cur.swap(nxt);
     }
 
-    // Collect all reachable final mismatch states with Hamming weight 1.
-    std::vector<u32> candidates;
-    for (u32 s = 0; s < S; s++)
+    // Collect reachable final states with Hamming weight 1.
+    for (u32 s = 0; s < N; s++)
     {
-        if (!cur[s])
-            continue;
-        if (popcount32(s) == 1)
-        {
-            candidates.push_back(s);
-        }
+        if (cur[s] && popcount32(s) == 1)
+            result.candidates.push_back(s);
     }
 
-    if (candidates.empty())
-        return {}; // should not happen for k>=2
-
-    // Shuffle candidates if a geometry seed is provided
+    // Shuffle candidates to explore different solutions.
     if (geometry_seed != 0)
     {
-        std::mt19937_64 rng(geometry_seed + (u64)k); // Include k to vary per dimension
-        std::shuffle(candidates.begin(), candidates.end(), rng);
+        std::mt19937_64 candidate_rng(geometry_seed + (u64)k);
+        std::shuffle(result.candidates.begin(), result.candidates.end(), candidate_rng);
     }
 
-    // Lambda to reconstruct tables from a given s_last
-    auto reconstruct = [&](u32 s_last) -> std::optional<Tables>
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Reconstruction from a terminal mismatch state
+// ---------------------------------------------------------------------------
+
+// Walk backwards through the DP predecessor pointers to recover the full
+// mismatch sequence and convert it to child_entry / child_dir tables.
+static std::optional<Tables> reconstruct(int k, const std::vector<u32> &gray,
+                                         const std::vector<u32> &gray_rank,
+                                         const std::vector<u8> &transitions,
+                                         const DPResult &dp, u32 s_last)
+{
+    const u32 N = dp.N;
+    const u32 S = dp.S;
+    const u32 m = N - 1u;
+
+    std::vector<u32> s(N, 0u);
+    std::vector<u32> dir(N, 0u);
+
+    s[N - 1u] = s_last;
+    for (u32 w = N - 1u; w >= 1u; w--)
     {
-        Tables result;
-        result.k = k;
-        result.gray = t.gray;
-        result.gray_rank = t.gray_rank;
-
-        // Reconstruct s_w and dir[w] for w=0..N-2 from predecessor pointers.
-        std::vector<u32> s(N, 0u);
-        std::vector<u32> dir(N, 0u);
-
-        s[N - 1u] = s_last;
-        for (u32 w = N - 1u; w >= 1u; w--)
-        {
-            const i32 ps = pred_state[(size_t)w * (size_t)S + (size_t)s[w]];
-            const i32 ax = pred_axis[(size_t)w * (size_t)S + (size_t)s[w]];
-            if (ps < 0 || ax < 0)
-                return std::nullopt;
-            s[w - 1u] = (u32)ps;
-            dir[w - 1u] = (u32)ax;
-        }
-
-        // Last cube: its exit is the "finish corner" local mask == gray[last].
-        dir[N - 1u] = (u32)ctz32(s_last);
-
-        // Convert mismatch s_w back to child entry corners.
-        result.child_entry.assign(N, 0u);
-        result.child_dir.assign(N, 0u);
-        for (u32 w = 0; w < N; w++)
-        {
-            result.child_entry[w] = result.gray[w] ^ s[w];
-            result.child_dir[w] = dir[w];
-        }
-
-        // Consistency checks
-        if (result.child_entry[0] != 0u)
+        const i32 ps = dp.pred_state[(size_t)w * (size_t)S + (size_t)s[w]];
+        const i32 ax = dp.pred_axis[(size_t)w * (size_t)S + (size_t)s[w]];
+        if (ps < 0 || ax < 0)
             return std::nullopt;
-        for (u32 w = 0; w < m; w++)
-        {
-            const u32 required = (u32)d[w];
-            const u32 sw1 = s[w + 1u];
-            if (((sw1 >> required) & 1u) == 0u)
-                return std::nullopt;
-        }
-        if (popcount32(s_last) != 1)
-            return std::nullopt;
+        s[w - 1u] = (u32)ps;
+        dir[w - 1u] = (u32)ax;
+    }
 
-        return result;
-    };
+    dir[N - 1u] = (u32)ctz32(s_last);
 
-    // Try each candidate s_last
-    for (u32 s_last : candidates)
+    Tables result;
+    result.k = k;
+    result.gray = gray;
+    result.gray_rank = gray_rank;
+    result.child_entry.assign(N, 0u);
+    result.child_dir.assign(N, 0u);
+    for (u32 w = 0; w < N; w++)
     {
-        auto result = reconstruct(s_last);
+        result.child_entry[w] = gray[w] ^ s[w];
+        result.child_dir[w] = dir[w];
+    }
+
+    // Consistency checks.
+    if (result.child_entry[0] != 0u)
+        return std::nullopt;
+    for (u32 w = 0; w < m; w++)
+    {
+        if (((s[w + 1u] >> transitions[w]) & 1u) == 0u)
+            return std::nullopt;
+    }
+    if (popcount32(s_last) != 1)
+        return std::nullopt;
+
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Top-level DP table builder
+// ---------------------------------------------------------------------------
+
+// Build tables using GF(2)^k mismatch-state DP.
+// Returns empty Tables{} on failure/invalid input.
+//
+// geometry_seed: If non-zero, shuffle the iteration order to get
+// different valid child geometries for the same Gray code.
+static Tables build_tables_gf2(int k, const std::vector<u32> &gray_seq,
+                               u64 geometry_seed = 0)
+{
+    if (k <= 0 || k > 31)
+        return {};
+
+    std::vector<u32> gray_rank;
+    std::vector<u8> transitions;
+    if (!validate_gray_code(k, gray_seq, gray_rank, transitions))
+        return {};
+
+    // k=1 is trivial.
+    if (k == 1)
+    {
+        Tables t;
+        t.k = k;
+        t.gray = gray_seq;
+        t.gray_rank = gray_rank;
+        t.child_entry = {0u, 0u};
+        t.child_dir = {0u, 0u};
+        return t;
+    }
+
+    DPResult dp = dp_forward(k, transitions, geometry_seed);
+
+    if (dp.candidates.empty())
+        return {};
+
+    for (u32 s_last : dp.candidates)
+    {
+        auto result = reconstruct(k, gray_seq, gray_rank, transitions, dp, s_last);
         if (result)
             return *result;
     }
 
-    return {}; // no valid solution found
+    return {};
 }
 
-// Family names in priority order for Gray code ownership
+// ---------------------------------------------------------------------------
+// HDF5 storage helpers
+// ---------------------------------------------------------------------------
+
+// Family names in priority order for Gray code ownership.
 static const char* FAMILY_NAMES[] = {"brgc", "theoremd", "balanced", "corollaryb", "random"};
 static const int NUM_FAMILIES = 5;
 
-// Get GrayCodeType for a family name
 static graygen::GrayCodeType family_to_gray_type(const char* name)
 {
     if (strcmp(name, "brgc") == 0) return graygen::GrayCodeType::BRGC;
@@ -267,146 +345,14 @@ static graygen::GrayCodeType family_to_gray_type(const char* name)
     return graygen::GrayCodeType::BRGC;
 }
 
-// Step 1: Generate unique Gray codes for all families
-static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u64 base_seed)
-{
-    std::cout << "=== Step 1: Generating unique Gray codes ===\n";
-
-    const int MAX_RANDOM_PER_DIM = 10;
-    const int MAX_CONSECUTIVE_FAILURES = 10;
-
-    for (int k = 1; k <= 10; k++)
-    {
-        std::cout << "  k=" << k << ":\n";
-        const u32 size = 1u << k;
-
-        // Process families in priority order
-        for (int fi = 0; fi < NUM_FAMILIES; fi++)
-        {
-            const char* family = FAMILY_NAMES[fi];
-            graygen::GrayCodeType gray_type = family_to_gray_type(family);
-
-            if (strcmp(family, "random") == 0)
-            {
-                // Random: generate multiple Gray codes with uniqueness checking
-                int random_count = 0;
-                int consecutive_failures = 0;
-
-                for (u64 seed_offset = 0; random_count < MAX_RANDOM_PER_DIM && consecutive_failures < MAX_CONSECUTIVE_FAILURES; seed_offset++)
-                {
-                    u64 seed = base_seed + seed_offset * 1000 + k;
-                    auto gray = graygen::gray_code(k, gray_type, seed);
-
-                    if (gray.empty())
-                    {
-                        consecutive_failures++;
-                        continue;
-                    }
-
-                    // Convert to u16 for comparison
-                    std::vector<uint16_t> gray16(size);
-                    for (u32 w = 0; w < size; w++)
-                        gray16[w] = (uint16_t)gray[w];
-
-                    // Check uniqueness across all families
-                    if (hilbert_tables_gray_exists(ctx, k, gray16.data()) == 1)
-                    {
-                        consecutive_failures++;
-                        continue;
-                    }
-
-                    // Build tables to get gray_rank
-                    Tables t = build_tables_gf2(k, gray, seed);
-                    if (t.gray.empty())
-                    {
-                        consecutive_failures++;
-                        continue;
-                    }
-
-                    // Convert gray_rank to u16
-                    std::vector<uint16_t> gray_rank16(size);
-                    for (u32 w = 0; w < size; w++)
-                        gray_rank16[w] = (uint16_t)t.gray_rank[w];
-
-                    // Get next gray_index for this family
-                    int gray_index = hilbert_tables_gray_count(ctx, family, k);
-
-                    // Add the Gray code
-                    if (hilbert_tables_add_gray(ctx, family, k, gray_index, gray16.data(), gray_rank16.data()) < 0)
-                    {
-                        std::cerr << "Failed to write Gray code for " << family << "/k=" << k << "\n";
-                        return 1;
-                    }
-
-                    random_count++;
-                    consecutive_failures = 0;
-
-                    if (verbose)
-                        std::cout << "    " << family << "[" << gray_index << "] (seed=" << seed << ")\n";
-                }
-
-                if (verbose || random_count > 0)
-                    std::cout << "    " << family << ": " << random_count << " unique Gray codes\n";
-            }
-            else
-            {
-                // Non-random families: generate at most 1 Gray code
-                auto gray = graygen::gray_code(k, gray_type, base_seed);
-
-                if (gray.empty())
-                {
-                    if (verbose)
-                        std::cout << "    " << family << ": not available for k=" << k << "\n";
-                    continue;
-                }
-
-                // Convert to u16 for comparison
-                std::vector<uint16_t> gray16(size);
-                for (u32 w = 0; w < size; w++)
-                    gray16[w] = (uint16_t)gray[w];
-
-                // Check uniqueness across all families
-                if (hilbert_tables_gray_exists(ctx, k, gray16.data()) == 1)
-                {
-                    std::cout << "    " << family << ": duplicate (already owned by another family)\n";
-                    continue;
-                }
-
-                // Build tables to get gray_rank
-                Tables t = build_tables_gf2(k, gray, base_seed);
-                if (t.gray.empty())
-                {
-                    std::cerr << "    " << family << ": failed to build tables\n";
-                    continue;
-                }
-
-                // Convert gray_rank to u16
-                std::vector<uint16_t> gray_rank16(size);
-                for (u32 w = 0; w < size; w++)
-                    gray_rank16[w] = (uint16_t)t.gray_rank[w];
-
-                // Add as gray_index=0 (first and only for non-random families)
-                if (hilbert_tables_add_gray(ctx, family, k, 0, gray16.data(), gray_rank16.data()) < 0)
-                {
-                    std::cerr << "Failed to write Gray code for " << family << "/k=" << k << "\n";
-                    return 1;
-                }
-
-                std::cout << "    " << family << "[0]: added\n";
-            }
-        }
-    }
-
-    return 0;
-}
-
-// Helper: Convert Tables to u8 arrays and add path with method attribute
-static int add_path_with_method(hilbert_tables_ctx_t* ctx, const char* family, int k,
-                                int gi, const Tables& t, const char* method, bool verbose)
+// Convert a Tables struct to u16 arrays and store as a new path in HDF5,
+// with a method attribute describing how the path was generated.
+// Returns 1 if stored, 0 if duplicate (already exists), -1 on error.
+static int store_path(hilbert_tables_ctx_t* ctx, const char* family, int k,
+                      int gi, const Tables& t, const char* method, bool verbose)
 {
     const u32 size = 1u << k;
 
-    // Convert to u16
     std::vector<uint16_t> child_entry16(size);
     std::vector<uint16_t> child_dir16(size);
     for (u32 w = 0; w < size; w++)
@@ -415,27 +361,21 @@ static int add_path_with_method(hilbert_tables_ctx_t* ctx, const char* family, i
         child_dir16[w] = (uint16_t)t.child_dir[w];
     }
 
-    // Check uniqueness within this Gray code's paths
     if (hilbert_tables_path_exists(ctx, family, k, gi, child_entry16.data()) == 1)
-    {
-        return 0; // Already exists, skip (not an error)
-    }
+        return 0;
 
-    // Get next path_index
     int path_index = hilbert_tables_path_count(ctx, family, k, gi);
 
-    // Add the path
     if (hilbert_tables_add_path(ctx, family, k, gi, path_index, child_entry16.data(), child_dir16.data()) < 0)
     {
         std::cerr << "Failed to write path for " << family << "/k=" << k << "/gi=" << gi << "\n";
         return -1;
     }
 
-    // Set method attribute
     if (hilbert_tables_set_method(ctx, family, k, gi, path_index, method) < 0)
     {
-        std::cerr << "Warning: Failed to set method attribute for " << family << "/k=" << k << "/gi=" << gi << "/" << path_index << "\n";
-        // Continue anyway - this is not fatal
+        std::cerr << "Warning: Failed to set method attribute for " << family
+                  << "/k=" << k << "/gi=" << gi << "/" << path_index << "\n";
     }
 
     if (verbose)
@@ -443,13 +383,126 @@ static int add_path_with_method(hilbert_tables_ctx_t* ctx, const char* family, i
         std::cout << "    " << family << "[" << gi << "][" << path_index << "] method=" << method << "\n";
     }
 
-    return 1; // Success, path added
+    return 1;
 }
 
+// Generate a Gray code, check that it is unique across all families,
+// and store it in HDF5 along with its inverse map. Builds tables
+// internally to obtain gray_rank.
+// Returns 1 if stored, 0 if duplicate or generation failed, -1 on error.
+static int generate_and_store_gray(hilbert_tables_ctx_t* ctx, const char* family,
+                                   int k, graygen::GrayCodeType gray_type,
+                                   u64 seed, bool verbose)
+{
+    const u32 size = 1u << k;
+
+    auto gray = graygen::gray_code(k, gray_type, seed);
+    if (gray.empty())
+        return 0;
+
+    std::vector<uint16_t> gray16(size);
+    for (u32 w = 0; w < size; w++)
+        gray16[w] = (uint16_t)gray[w];
+
+    if (hilbert_tables_gray_exists(ctx, k, gray16.data()) == 1)
+        return 0;
+
+    Tables t = build_tables_gf2(k, gray, seed);
+    if (t.gray.empty())
+        return 0;
+
+    std::vector<uint16_t> gray_rank16(size);
+    for (u32 w = 0; w < size; w++)
+        gray_rank16[w] = (uint16_t)t.gray_rank[w];
+
+    int gray_index = hilbert_tables_gray_count(ctx, family, k);
+
+    if (hilbert_tables_add_gray(ctx, family, k, gray_index, gray16.data(), gray_rank16.data()) < 0)
+    {
+        std::cerr << "Failed to write Gray code for " << family << "/k=" << k << "\n";
+        return -1;
+    }
+
+    if (verbose)
+        std::cout << "    " << family << "[" << gray_index << "] (seed=" << seed << ")\n";
+
+    return 1;
+}
+
+// ---------------------------------------------------------------------------
+// Step 1: Generate unique Gray codes for all families
+// ---------------------------------------------------------------------------
+
+static int step1_generate_gray_codes(hilbert_tables_ctx_t* ctx, bool verbose, u64 base_seed)
+{
+    std::cout << "=== Step 1: Generating unique Gray codes ===\n";
+
+    // Gray codes are cheap to generate, so 10 consecutive failures
+    // (duplicates or invalid codes) is enough to conclude we've
+    // exhausted the family's diversity at this dimension.
+    const int MAX_RANDOM_PER_DIM = 10;
+    const int MAX_CONSECUTIVE_FAILURES = 10;
+
+    for (int k = 1; k <= 10; k++)
+    {
+        std::cout << "  k=" << k << ":\n";
+
+        for (int fi = 0; fi < NUM_FAMILIES; fi++)
+        {
+            const char* family = FAMILY_NAMES[fi];
+            graygen::GrayCodeType gray_type = family_to_gray_type(family);
+
+            if (strcmp(family, "random") == 0)
+            {
+                int random_count = 0;
+                int consecutive_failures = 0;
+
+                for (u64 seed_offset = 0;
+                     random_count < MAX_RANDOM_PER_DIM &&
+                     consecutive_failures < MAX_CONSECUTIVE_FAILURES;
+                     seed_offset++)
+                {
+                    u64 seed = base_seed + seed_offset * 1000 + k;
+                    int result = generate_and_store_gray(ctx, family, k, gray_type, seed, verbose);
+                    if (result < 0)
+                        return 1;
+                    if (result > 0)
+                    {
+                        random_count++;
+                        consecutive_failures = 0;
+                    }
+                    else
+                    {
+                        consecutive_failures++;
+                    }
+                }
+
+                if (verbose || random_count > 0)
+                    std::cout << "    " << family << ": " << random_count << " unique Gray codes\n";
+            }
+            else
+            {
+                int result = generate_and_store_gray(ctx, family, k, gray_type, base_seed, verbose);
+                if (result < 0)
+                    return 1;
+                if (result > 0)
+                    std::cout << "    " << family << "[0]: added\n";
+                else if (verbose)
+                    std::cout << "    " << family << ": duplicate (already owned by another family)\n";
+            }
+        }
+    }
+
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
 // Step 2: Generate unique child paths for each Gray code
+// ---------------------------------------------------------------------------
+
 // For BRGC: First generate closed-form solutions (Hamilton, Alt A, Alt B),
-//           then fill remaining slots with hub state technique.
-// For other families: Use hub state technique exclusively.
+//           then the hub state path, then fill with random DP paths.
+// For other families: Hub state first, then random DP paths.
 static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 base_seed)
 {
     std::cout << "\n=== Step 2: Generating unique child paths ===\n";
@@ -464,20 +517,16 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
 
         int max_paths = (k == 1) ? MAX_PATHS_1D : (k == 2) ? MAX_PATHS_2D : MAX_PATHS_3D_PLUS;
 
-        // Process each family
         for (int fi = 0; fi < NUM_FAMILIES; fi++)
         {
             const char* family = FAMILY_NAMES[fi];
 
-            // Get number of Gray codes for this family/k
             int gray_count = hilbert_tables_gray_count(ctx, family, k);
             if (gray_count <= 0)
                 continue;
 
             for (int gi = 0; gi < gray_count; gi++)
             {
-                // Read the Gray code from HDF5 (don't regenerate - this
-                // ensures we get the exact Gray code that was stored)
                 const u32 size = 1u << k;
                 std::vector<uint16_t> gray16(size);
                 if (hilbert_tables_read_gray(ctx, family, k, gi, gray16.data()) < 0)
@@ -487,25 +536,21 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                     continue;
                 }
 
-                // Convert to u32 for build_tables functions
                 std::vector<u32> gray(size);
                 for (u32 w = 0; w < size; w++)
                     gray[w] = gray16[w];
 
                 int path_count = hilbert_tables_path_count(ctx, family, k, gi);
 
-                // For BRGC: Use closed-form solutions first (Hamilton, Alt-A, Alt-B)
-                // Only if the stored Gray code matches the expected rotated BRGC sequence
+                // BRGC closed-form solutions: Hamilton, Alt-A, Alt-B.
                 if (strcmp(family, "brgc") == 0 && hilbertgen::is_brgc(k, gray))
                 {
-                    // 1) Hamilton, 2) Alt-A, 3) Alt-B closed-form solutions
                     auto closed_forms = hilbertgen::generate_brgc_closed_forms(k);
                     for (const auto& [tables, method] : closed_forms)
                     {
                         if (path_count >= max_paths)
                             break;
 
-                        // Convert hilbertgen::Tables to local Tables type
                         Tables t;
                         t.k = tables.k;
                         t.gray = tables.gray;
@@ -513,8 +558,8 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                         t.child_entry = tables.child_entry;
                         t.child_dir = tables.child_dir;
 
-                        int result = add_path_with_method(ctx, family, k, gi, t,
-                                                          method.c_str(), verbose);
+                        int result = store_path(ctx, family, k, gi, t,
+                                                method.c_str(), verbose);
                         if (result < 0)
                             return 1;
                         if (result > 0)
@@ -522,15 +567,14 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                     }
                 }
 
-                // 4) Hub state technique (deterministic, produces one path)
-                // This is required to succeed - failure is fatal
+                // Hub state path (Theorem X guarantees this succeeds for any
+                // Hamiltonian Gray code, so failure here indicates a bug).
                 if (path_count < max_paths)
                 {
                     try
                     {
                         auto tables = hilbertgen::build_tables_hub_state(k, gray);
 
-                        // Convert to local Tables type
                         Tables t;
                         t.k = tables.k;
                         t.gray = tables.gray;
@@ -538,8 +582,8 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                         t.child_entry = tables.child_entry;
                         t.child_dir = tables.child_dir;
 
-                        int result = add_path_with_method(ctx, family, k, gi, t,
-                                                          hilbertgen::METHOD_ALL_ONES, verbose);
+                        int result = store_path(ctx, family, k, gi, t,
+                                                hilbertgen::METHOD_ALL_ONES, verbose);
                         if (result < 0)
                             return 1;
                         if (result > 0)
@@ -547,14 +591,17 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                     }
                     catch (const std::exception& e)
                     {
-                        // Hub state failure is FATAL - do not silently fall back to GF2 DP
                         std::cerr << "FATAL: Hub state failed for " << family
                                   << "/k=" << k << "/gi=" << gi << ": " << e.what() << "\n";
                         return 1;
                     }
                 }
 
-                // 5) Fill remaining slots with random GF2 DP method (using different seeds)
+                // Fill remaining slots with random DP paths. The DP solution
+                // space grows exponentially with k, so duplicates are rare for
+                // k >= 4. We allow 100 consecutive failures (vs 10 for Gray
+                // code generation in step 1) because path uniqueness checking
+                // is cheap and the combinatorial space is larger.
                 int consecutive_failures = 0;
                 const int MAX_CONSECUTIVE_FAILURES = 100;
                 u64 geometry_seed = base_seed + k * 1000 + gi * 100;
@@ -568,8 +615,8 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                         continue;
                     }
 
-                    int result = add_path_with_method(ctx, family, k, gi, t,
-                                                      hilbertgen::METHOD_RANDOM, verbose);
+                    int result = store_path(ctx, family, k, gi, t,
+                                            hilbertgen::METHOD_RANDOM, verbose);
                     if (result < 0)
                         return 1;
                     if (result > 0)
@@ -579,7 +626,6 @@ static int step2_generate_paths(hilbert_tables_ctx_t* ctx, bool verbose, u64 bas
                     }
                     else
                     {
-                        // Path already exists (duplicate)
                         consecutive_failures++;
                     }
                 }
