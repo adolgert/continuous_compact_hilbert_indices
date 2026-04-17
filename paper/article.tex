@@ -493,7 +493,7 @@ T^{-1}(\mathbf{u},a)\circ\mathbf{z}=\rho^{-a} (\mathbf{z} \vplus u)\qquad a\in \
 \end{equation}
 Cyclic transforms compose.
 \begin{equation}\label{eq:cyclic-compose}
-T(\mathbf{v},b)\circ T(\mathbf{u},a) = T(\rho^b\mathbf{u}\vplus \mathbf{v}, a \vplus b)
+T(\mathbf{v},b)\circ T(\mathbf{u},a) = T(\rho^b\mathbf{u}\vplus \mathbf{v}, (a+b)\bmod n)
 \end{equation}
 Ease of inversion and composition will make cyclic affine transforms a
 good choice for algorithms in Sec.~\ref{sec:construction}.
@@ -512,7 +512,7 @@ A cyclic affine transformation with $d=a$ and $f=u$ is one such transform.
 
 \subsection{Binary Gray Codes}\label{sec:binary-gray}
 
-A binary Gray code is a Hamiltonian path on $Q_n$ for $n\ge 1$.
+A binary Gray code is a Hamiltonian path on $Q_n$ for $n\ge 1$. Throughout, we consider only cyclic Gray codes, whose endpoints are adjacent on $Q_n$.
 A Gray code is a bijection
 \begin{equation}
   G_n : \{0,1,\ldots,2^n-1\}\rightarrow V_n \quad R_n : V_n\rightarrow \{0,1,\ldots,2^n-1\}
@@ -2211,7 +2211,7 @@ representations with sides of unequal, power-of-two extent.
 Lastly, this paper's central algorithms, Alg.~\ref{alg:point-to-index}
 and Alg.~\ref{alg:index-to-point} can easily replace the currently
 most-used algorithm from \citet{skilling2004programming} because they have
-only one extra dereference of compared to the algorithm for equal extents.
+only one extra dereference compared to the algorithm for equal extents.
 Further, Sec.~\ref{sec:automated-generation} presented several new
 closed-form curves with which to extend the investigation of
 \citet{franco2018alternative} into the effect of curve selection on
