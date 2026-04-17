@@ -786,8 +786,8 @@ $h_{w+1}=h_w\vplus\mathbf{e}_{d_w}$ and the gluing rule Eq.~\ref{eq:glue-low}:
 For the face constraint Eq.~\ref{eq:s-face}, recall from Eq.~\ref{eq:seam} that the seam vertex
 \((h_{w+1},u_{w+1})\) lies on the shared face orthogonal to axis $d_w$.
 In the two-bit decomposition along that axis, being on the shared face means the low bit is the complement of the high bit: $(u_{w+1})_{d_w} = 1-(h_{w+1})_{d_w}$.
-Over $V_2$ this is $(u_{w+1})_{d_w} \vplus (h_{w+1})_{d_w}=1\), i.e.
-\((\chi_{w+1})_{d_w}=1$.
+Over $V_2$ this is $(u_{w+1})_{d_w} \vplus (h_{w+1})_{d_w}=1$, i.e.\
+$(\chi_{w+1})_{d_w}=1$.
 \end{proof}
 
 Theorem~\ref{thm:reduction} collapses the gluing problem into a constrained walk a hypercube in $Q_{n}$.
@@ -819,7 +819,7 @@ each bit plane $b_j(l)$ independently.
 \end{definition}
 Apply that lifted transform to Eq.~\ref{eq:multi-level-decomposition}.
 \begin{equation}
-x = 2^s\iota(h) + \tilde{\mu}_w(\ell)\quad h\in V_n, \ell\in P_n(s-1)
+x = 2^s\iota(h) + \tilde{\mu}_w(\ell)\quad h\in V_n, \ell\in P_n(s)
 \label{eq:multi-level-rotated}
 \end{equation}
 
@@ -868,7 +868,7 @@ We can compare the first terms and compare the second terms of Eq.~\ref{eq:x-in-
 \end{aligned}
 \end{equation}
 The top equation depends on $(h_{w+1})_{d_w}$ and the bottom on $(u_{w+1})_{d_w}$.
-We showed in Sec.~\ref{sec:mismatch} that $(h_{w+1})_{d_w}=(u_{w+1})_{d_w}+1$. The result is that these two terms have opposite signs.
+We showed in Sec.~\ref{sec:mismatch} that $(h_{w+1})_{d_w}=(u_{w+1})_{d_w}\vplus 1$. The result is that these two terms have opposite signs.
 \begin{equation}
 \left(1-2(h_{w+1})_{d_w}\right) = -(1-2(u_{w+1})_{d_w})
 \end{equation}
@@ -968,7 +968,7 @@ meets Hilbert boundary conditions and adjacency constraints at seams.
 
 \begin{lemma}[Monotone Reachability]
 Given a Gray code in $n$ dimensions where $n\ge 3$, the hub state is reachable from the origin within $n$ steps of $\chi_w$ or in the reverse direction
-with $n$ steps of $\psi_w$. These hubs are at $w=n$ and $w=2^n-n-1$.
+with $n$ steps of $\psi_w$. These hubs are at $w=n$ and $w=2^n-n$.
 \end{lemma}
 \begin{proof}
 Forward and reverse directions start from the same boundary conditions, Eq.~\ref{eq:reverse-mismatch}.
@@ -981,7 +981,7 @@ For example, for $n=3$, hubs at $\chi_{w=3}$ and $\psi_{w=4}=\chi_{w=5}$. The ne
 together the two hub states.
 
 \begin{lemma}[Bridge]
-For $n\ge 3$, when starting from a hub state at $w=n$ and the hub state at $w=2^n-n-1$
+For $n\ge 3$, when starting from a hub state at $w=n$ and the hub state at $w=2^n-n$
 are connected by a path in $Q_{n-1}$ that obeys the seam relation on $\chi_w$, Eq.~\ref{eq:s-face}.
 \end{lemma}
 \begin{proof}
