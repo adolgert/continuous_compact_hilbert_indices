@@ -351,8 +351,19 @@ test_compare_verbose: $(BUILD_DIR)/test_hilbert_affine_lean
 SNIPPETS_DIR = $(CURDIR)/../paper/snippets
 PAPER_FIGURES_DIR = $(CURDIR)/../paper/figures
 VENV = $(BUILD_DIR)/.venv
-PYTHON = $(VENV)/bin/python3
 UV = uv
+
+# When USE_SYSTEM_PYTHON is set (e.g. inside the Docker container, where
+# requirements.txt has already been installed system-wide), skip the uv-managed
+# venv and run the snippet/plot scripts with the system python3 directly.
+# Otherwise create and use a uv venv under $(VENV) for hermetic dev builds.
+ifdef USE_SYSTEM_PYTHON
+PYTHON = python3
+PYTHON_DEP =
+else
+PYTHON = $(VENV)/bin/python3
+PYTHON_DEP = $(VENV)/bin/python3
+endif
 
 # Python scripts
 PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py count_hilbert_paths.py haverkort_distribution.py
@@ -430,17 +441,17 @@ $(MISMATCH_SNIPPET): $(BUILD_DIR)/mismatch_example $(BUILD_DIR)/hilbert_tables.h
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && ./mismatch_example > $@
 
-$(BBOX_SNIPPET): $(BBOX_CSV) $(BUILD_DIR)/bounding_box_stats_format.py $(VENV)/bin/python3 $(TEST_STAMP)
+$(BBOX_SNIPPET): $(BBOX_CSV) $(BUILD_DIR)/bounding_box_stats_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating bounding box stats table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) bounding_box_stats_format.py bounding_box_stats_results.csv > $@
 
-$(RANGE_QUERY_SNIPPET): $(RANGE_QUERY_CSV) $(BUILD_DIR)/range_query_format.py $(VENV)/bin/python3 $(TEST_STAMP)
+$(RANGE_QUERY_SNIPPET): $(RANGE_QUERY_CSV) $(BUILD_DIR)/range_query_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating range query clustering table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) range_query_format.py range_query_clustering_results.csv > $@
 
-$(HAVERKORT_SNIPPET): $(HAVERKORT_CSV) $(BUILD_DIR)/haverkort_format.py $(VENV)/bin/python3 $(TEST_STAMP)
+$(HAVERKORT_SNIPPET): $(HAVERKORT_CSV) $(BUILD_DIR)/haverkort_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating Haverkort metrics table snippet..."
 	@mkdir -p $(SNIPPETS_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) haverkort_format.py haverkort_metrics_results.csv > $@
@@ -450,7 +461,7 @@ snippets: $(TEST_STAMP) $(MISMATCH_SNIPPET) $(BBOX_SNIPPET) $(RANGE_QUERY_SNIPPE
 	@echo "All paper snippets generated successfully!"
 
 # Generate plots from Hamilton discontinuities
-$(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(VENV)/bin/python3 $(TEST_STAMP)
+$(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating discontinuity plots..."
 	cd $(BUILD_DIR) && $(PYTHON) discontinuities.py --all-plots
 	@echo "Moving plots to paper/figures..."
@@ -459,13 +470,13 @@ $(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(VENV)/bin/pyth
 	@touch $@
 
 # Generate path counts plot
-$(PATH_COUNTS_PLOT): $(COUNT_PATHS_CSV) $(BUILD_DIR)/count_hilbert_paths.py $(VENV)/bin/python3
+$(PATH_COUNTS_PLOT): $(COUNT_PATHS_CSV) $(BUILD_DIR)/count_hilbert_paths.py $(PYTHON_DEP)
 	@echo "Generating path counts plot..."
 	@mkdir -p $(PAPER_FIGURES_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) count_hilbert_paths.py --input count_paths.csv --output $(PAPER_FIGURES_DIR)/path_counts
 
 # Generate haverkort distribution plot
-$(HAVERKORT_DIST_PLOT): $(HAVERKORT_DIST_CSV) $(BUILD_DIR)/haverkort_distribution.py $(VENV)/bin/python3
+$(HAVERKORT_DIST_PLOT): $(HAVERKORT_DIST_CSV) $(BUILD_DIR)/haverkort_distribution.py $(PYTHON_DEP)
 	@echo "Generating haverkort distribution plot..."
 	@mkdir -p $(PAPER_FIGURES_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) haverkort_distribution.py --input haverkort_distribution_larger.csv --output $(PAPER_FIGURES_DIR)/haverkort_distribution

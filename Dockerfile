@@ -32,7 +32,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    USE_SYSTEM_PYTHON=1
 
 # --- System toolchain ------------------------------------------------------
 # TODO: pin versions with `apt-cache policy <pkg>` once the image builds.
@@ -45,6 +46,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
         pkg-config \
         libhdf5-dev \
         hdf5-tools \
+        libboost-dev \
         python3 \
         python3-pip \
         python3-venv \
@@ -69,8 +71,9 @@ WORKDIR /work
 COPY . /work
 
 # Build the C and C++ targets up front so `docker run make test` is fast.
-# The root Makefile delegates to src/Makefile.
-RUN make all
+# The root Makefile delegates to src/Makefile. `make clean` first guards
+# against any stray host-side build artifacts that might survive .dockerignore.
+RUN make clean && make all
 
 # --- Default command -------------------------------------------------------
 # Interactive shell in the work tree; reviewers can run `make test`,
