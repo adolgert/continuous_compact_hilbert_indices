@@ -753,18 +753,7 @@ consistent with entry $u_w$ and the directed edge $a_w$.
 
 \begin{table}
 \begin{center}
-\begin{tabular}{llllll} \hline
-$w$ & $h_w$ & $d_w$ & $\chi_w$ & $u_w$ & $a_w$ \\ \hline
-0 & 000 & 2 & 000 & 000 & 2 \\
-1 & 100 & 0 & 100 & 000 & 0 \\
-2 & 101 & 1 & 101 & 000 & 1 \\
-3 & 111 & 0 & 111 & 000 & 1 \\
-4 & 110 & 2 & 101 & 011 & 1 \\
-5 & 010 & 0 & 111 & 101 & 2 \\
-6 & 011 & 1 & 011 & 000 & 0 \\
-7 & 001 & -- & 010 & 011 & -- \\
-\hline
-\end{tabular}
+\input{snippets/mismatch_table}
 \end{center}
 \caption{A mismatch walk determines a unique lattice-continuous path through
 this three-dimensional Gray code.\label{tab:mismatch-iso-example}}
@@ -2045,19 +2034,10 @@ from \citet{hamilton2008compact}.}
 \label{fig:discontinuities-perimeter-2d}
 \end{figure}
 
-% Produced by haverkort_metrics.c
+% Produced by haverkort_metrics.c and haverkort_format.py
 \begin{table}[htbp]
 \centering
-\begin{tabular}{llrrrr}
-\toprule
-Domain & Aspect & Hamilton $\mathrm{WL}_\infty$ & LC-BRGC $\mathrm{WL}_\infty$ & Hamilton WBA & LC-BRGC WBA \\
-\midrule
-$512 \times 512$   & 1:1   & 4.75 & 4.75  & 2.29 & 2.29 \\
-$2048 \times 128$  & 16:1  & 442  & 4.75  & 435  & 2.29 \\
-$4096 \times 64$   & 64:1  & 384  & 7.62  & 416  & 2.29 \\
-$8192 \times 32$   & 256:1 & 512  & 26.2  & 528  & 2.33 \\
-\bottomrule
-\end{tabular}
+\input{snippets/haverkort}
 \caption{Worst-case locality metrics for Hamilton-CHI and LC-BRGC across rectangular domains.
 Key metrics: $\mathrm{WL}_\infty$ (Chebyshev locality), $\mathrm{WL}_2$ (Euclidean locality),
 $\mathrm{WL}_1$ (Manhattan locality), WBA (bounding box area ratio), WBP (bounding box perimeter ratio).\label{tab:locality-metrics}}
@@ -2081,47 +2061,7 @@ Chebyshev Locality metric for ten different paths through each of 14 different G
 \begin{table}[htpb]
 \centering
 \label{tab:bounding-box-stats}
-\begin{tabular}{llrrrrr}
-\toprule
-Domain & Curve & Block size $B$ & Mean $\frac{\text{bbox}}{B}$ & P95 $\frac{\text{bbox}}{B}$ & Max $\frac{\text{bbox}}{B}$ & Max $\frac{\text{peri}}{\sqrt{B}}$ \\
-\midrule
-512$\times$512 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
- & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
- & Hamilton & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
- & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
- & Hamilton & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
- & LC-BRGC & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
- & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
- & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
-\addlinespace
-2048$\times$128 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
- & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
- & Hamilton & 100 & 2.33 & 1.68 & 174.08 & 52.8 \\
- & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
- & Hamilton & 500 & 2.43 & 2.05 & 40.96 & 25.76 \\
- & LC-BRGC & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
- & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
- & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
-\addlinespace
-4096$\times$64 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
- & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
- & Hamilton & 100 & 2.38 & 1.92 & 51.2 & 28.8 \\
- & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
- & Hamilton & 500 & 2.45 & 10.24 & 10.24 & 12.88 \\
- & LC-BRGC & 500 & 1.4 & 1.79 & 2.05 & 5.72 \\
- & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
- & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
-\addlinespace
-8192$\times$32 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
- & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
- & Hamilton & 100 & 2.39 & 12.8 & 12.8 & 14.4 \\
- & LC-BRGC & 100 & 1.34 & 1.68 & 1.92 & 5.6 \\
- & Hamilton & 500 & 2.31 & 4.1 & 4.1 & 8.59 \\
- & LC-BRGC & 500 & 1.49 & 2.05 & 2.05 & 5.72 \\
- & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
- & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
-\bottomrule
-\end{tabular}
+\input{snippets/table4_bbox_stats}
 \caption{These metrics are used to judge the ability of a Hilbert curve to
 group consecutive indices into blocks. They look at either the area of the
 bounding box or the perimeter and characterize use in R-trees or as
@@ -2134,36 +2074,7 @@ database indexes.}
 \begin{table}[htpb]
 \centering
 \label{tab:range-query}
-\begin{tabular}{lrrrr}
-\toprule
-Curve & Query window & Mean clusters & P95 clusters & Max clusters \\
-\midrule
-Hamilton & 2$\times$2$\times$2$\times$2 & 7.89 & 16 & 16 \\
-LC-BRGC & 2$\times$2$\times$2$\times$2 & 7.9 & 15 & 16 \\
-LC-Balanced & 2$\times$2$\times$2$\times$2 & 7.88 & 15 & 16 \\
-LC-Random & 2$\times$2$\times$2$\times$2 & 7.88 & 14 & 16 \\
-\addlinespace
-Hamilton & 4$\times$4$\times$4$\times$4 & 62.52 & 116 & 143 \\
-LC-BRGC & 4$\times$4$\times$4$\times$4 & 62.29 & 110 & 141 \\
-LC-Balanced & 4$\times$4$\times$4$\times$4 & 62.5 & 114 & 131 \\
-LC-Random & 4$\times$4$\times$4$\times$4 & 62.72 & 112 & 138 \\
-\addlinespace
-Hamilton & 8$\times$8$\times$4$\times$4 & 187.2 & 348 & 435 \\
-LC-BRGC & 8$\times$8$\times$4$\times$4 & 187.9 & 343 & 408 \\
-LC-Balanced & 8$\times$8$\times$4$\times$4 & 187.96 & 353 & 384 \\
-LC-Random & 8$\times$8$\times$4$\times$4 & 187.94 & 347 & 411 \\
-\addlinespace
-Hamilton & 4$\times$4$\times$2$\times$2 & 23.45 & 46 & 64 \\
-LC-BRGC & 4$\times$4$\times$2$\times$2 & 23.62 & 44 & 60 \\
-LC-Balanced & 4$\times$4$\times$2$\times$2 & 23.56 & 43 & 53 \\
-LC-Random & 4$\times$4$\times$2$\times$2 & 23.49 & 43 & 55 \\
-\addlinespace
-Hamilton & 8$\times$8$\times$8$\times$8 & 499.52 & 889 & 1156 \\
-LC-BRGC & 8$\times$8$\times$8$\times$8 & 500.69 & 916 & 1073 \\
-LC-Balanced & 8$\times$8$\times$8$\times$8 & 503.48 & 947 & 999 \\
-LC-Random & 8$\times$8$\times$8$\times$8 & 505.23 & 917 & 1077 \\
-\bottomrule
-\end{tabular}
+\input{snippets/table5_range_query}
 \caption{This is a range query, done by exhaustive enumeration. This counts the number of clusters within a query window, but it doesn't count the size
 of the gaps, so it doesn't differentiate strongly between breaks in locality
 and large adjacency skips~\citep{moon2001analysis}.}

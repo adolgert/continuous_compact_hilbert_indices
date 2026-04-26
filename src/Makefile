@@ -288,13 +288,6 @@ $(BUILD_DIR)/count_paths.csv: $(BUILD_DIR)/count_hilbert_paths $(BUILD_DIR)/hilb
 
 count-paths-csv: $(BUILD_DIR)/count_paths.csv
 
-# Generate haverkort distribution CSV (takes a long time to run)
-$(HAVERKORT_DIST_CSV): $(BUILD_DIR)/haverkort_distribution $(BUILD_DIR)/hilbert_tables.h5
-	@echo "Generating haverkort distribution CSV (this takes a long time)..."
-	cd $(BUILD_DIR) && ./haverkort_distribution --hdf5 hilbert_tables.h5 --samples 1000 > haverkort_distribution_larger.csv
-
-haverkort-distribution-csv: $(HAVERKORT_DIST_CSV)
-
 # Show compiler info
 info:
 	@echo "CC: $(CC)"
@@ -350,6 +343,8 @@ test_compare_verbose: $(BUILD_DIR)/test_hilbert_affine_lean
 # Paths (absolute paths to avoid confusion)
 SNIPPETS_DIR = $(CURDIR)/../paper/snippets
 PAPER_FIGURES_DIR = $(CURDIR)/../paper/figures
+RESULTS_ACTUAL_DIR = $(CURDIR)/../results/actual
+RESULTS_EXPECTED_DIR = $(CURDIR)/../results/expected
 VENV = $(BUILD_DIR)/.venv
 UV = uv
 
@@ -366,7 +361,7 @@ PYTHON_DEP = $(VENV)/bin/python3
 endif
 
 # Python scripts
-PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py count_hilbert_paths.py haverkort_distribution.py
+PYTHON_SCRIPTS = bounding_box_stats_format.py range_query_format.py discontinuities.py haverkort_format.py count_hilbert_paths.py haverkort_distribution.py compare_results.py
 PYTHON_BUILD_SCRIPTS = $(addprefix $(BUILD_DIR)/,$(PYTHON_SCRIPTS))
 
 # CSV output files
@@ -386,7 +381,7 @@ HAVERKORT_SNIPPET = $(SNIPPETS_DIR)/haverkort.tex
 PLOTS_STAMP = $(PAPER_FIGURES_DIR)/.plots_done
 PATH_COUNTS_PLOT = $(PAPER_FIGURES_DIR)/path_counts.pdf
 
-.PHONY: snippets venv copy-python-scripts hamilton-csv bbox-csv range-query-csv haverkort-csv
+.PHONY: snippets venv copy-python-scripts hamilton-csv bbox-csv range-query-csv haverkort-csv verify update-expected
 
 # Create virtual environment with uv
 $(VENV)/bin/python3: ../requirements.txt
@@ -435,30 +430,51 @@ $(HAVERKORT_CSV): $(BUILD_DIR)/haverkort_metrics $(BUILD_DIR)/hilbert_tables.h5
 
 haverkort-csv: $(HAVERKORT_CSV)
 
-# Generate LaTeX snippets from CSV files
+# Generate LaTeX snippets from CSV files (also writes JSON to results/actual/)
 $(MISMATCH_SNIPPET): $(BUILD_DIR)/mismatch_example $(BUILD_DIR)/hilbert_tables.h5 $(TEST_STAMP)
 	@echo "Generating mismatch table snippet..."
-	@mkdir -p $(SNIPPETS_DIR)
-	cd $(BUILD_DIR) && ./mismatch_example > $@
+	@mkdir -p $(SNIPPETS_DIR) $(RESULTS_ACTUAL_DIR)
+	cd $(BUILD_DIR) && ./mismatch_example \
+		--json $(RESULTS_ACTUAL_DIR)/mismatch_table.json \
+		> $@
 
 $(BBOX_SNIPPET): $(BBOX_CSV) $(BUILD_DIR)/bounding_box_stats_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating bounding box stats table snippet..."
-	@mkdir -p $(SNIPPETS_DIR)
-	cd $(BUILD_DIR) && $(PYTHON) bounding_box_stats_format.py bounding_box_stats_results.csv > $@
+	@mkdir -p $(SNIPPETS_DIR) $(RESULTS_ACTUAL_DIR)
+	cd $(BUILD_DIR) && $(PYTHON) bounding_box_stats_format.py bounding_box_stats_results.csv \
+		--json-output $(RESULTS_ACTUAL_DIR)/bbox_stats.json \
+		> $@
 
 $(RANGE_QUERY_SNIPPET): $(RANGE_QUERY_CSV) $(BUILD_DIR)/range_query_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating range query clustering table snippet..."
-	@mkdir -p $(SNIPPETS_DIR)
-	cd $(BUILD_DIR) && $(PYTHON) range_query_format.py range_query_clustering_results.csv > $@
+	@mkdir -p $(SNIPPETS_DIR) $(RESULTS_ACTUAL_DIR)
+	cd $(BUILD_DIR) && $(PYTHON) range_query_format.py range_query_clustering_results.csv \
+		--json-output $(RESULTS_ACTUAL_DIR)/range_query.json \
+		> $@
 
 $(HAVERKORT_SNIPPET): $(HAVERKORT_CSV) $(BUILD_DIR)/haverkort_format.py $(PYTHON_DEP) $(TEST_STAMP)
 	@echo "Generating Haverkort metrics table snippet..."
-	@mkdir -p $(SNIPPETS_DIR)
-	cd $(BUILD_DIR) && $(PYTHON) haverkort_format.py haverkort_metrics_results.csv > $@
+	@mkdir -p $(SNIPPETS_DIR) $(RESULTS_ACTUAL_DIR)
+	cd $(BUILD_DIR) && $(PYTHON) haverkort_format.py haverkort_metrics_results.csv \
+		--json-output $(RESULTS_ACTUAL_DIR)/haverkort_metrics.json \
+		> $@
 
-# Generate all snippets
+# Generate all snippets (also produces results/actual/*.json)
 snippets: $(TEST_STAMP) $(MISMATCH_SNIPPET) $(BBOX_SNIPPET) $(RANGE_QUERY_SNIPPET) $(HAVERKORT_SNIPPET)
 	@echo "All paper snippets generated successfully!"
+
+# Compare results/actual/ against results/expected/ with tolerance
+verify: snippets $(BUILD_DIR)/compare_results.py $(PYTHON_DEP)
+	@echo "Verifying results against expected reference..."
+	cd $(BUILD_DIR) && $(PYTHON) compare_results.py \
+		$(RESULTS_EXPECTED_DIR) $(RESULTS_ACTUAL_DIR)
+
+# Copy results/actual/ → results/expected/ to establish a new baseline
+update-expected: snippets
+	@echo "Updating expected results from actual..."
+	@mkdir -p $(RESULTS_EXPECTED_DIR)
+	cp $(RESULTS_ACTUAL_DIR)/*.json $(RESULTS_EXPECTED_DIR)/
+	@echo "Expected results updated. Remember to commit results/expected/."
 
 # Generate plots from Hamilton discontinuities
 $(PLOTS_STAMP): $(HAMILTON_CSV) $(BUILD_DIR)/discontinuities.py $(PYTHON_DEP) $(TEST_STAMP)
@@ -474,6 +490,13 @@ $(PATH_COUNTS_PLOT): $(COUNT_PATHS_CSV) $(BUILD_DIR)/count_hilbert_paths.py $(PY
 	@echo "Generating path counts plot..."
 	@mkdir -p $(PAPER_FIGURES_DIR)
 	cd $(BUILD_DIR) && $(PYTHON) count_hilbert_paths.py --input count_paths.csv --output $(PAPER_FIGURES_DIR)/path_counts
+
+# Generate haverkort distribution CSV (takes a long time to run)
+$(HAVERKORT_DIST_CSV): $(BUILD_DIR)/haverkort_distribution $(BUILD_DIR)/hilbert_tables.h5
+	@echo "Generating haverkort distribution CSV (this takes a long time)..."
+	cd $(BUILD_DIR) && ./haverkort_distribution --hdf5 hilbert_tables.h5 --samples 1000 > haverkort_distribution_larger.csv
+
+haverkort-distribution-csv: $(HAVERKORT_DIST_CSV)
 
 # Generate haverkort distribution plot
 $(HAVERKORT_DIST_PLOT): $(HAVERKORT_DIST_CSV) $(BUILD_DIR)/haverkort_distribution.py $(PYTHON_DEP)

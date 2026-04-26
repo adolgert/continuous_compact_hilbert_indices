@@ -1,32 +1,41 @@
-\begin{tabular}{lrrrrr}
+\begin{tabular}{llrrrrr}
 \toprule
-Curve & Block size $B$ & Mean $\frac{\text{bbox}}{B}$ & P95 $\frac{\text{bbox}}{B}$ & Max $\frac{\text{bbox}}{B}$ & Max $\frac{\text{peri}}{\sqrt{B}}$ \\
+Domain & Curve & Block size $B$ & Mean $\frac{\text{bbox}}{B}$ & P95 $\frac{\text{bbox}}{B}$ & Max $\frac{\text{bbox}}{B}$ & Max $\frac{\text{peri}}{\sqrt{B}}$ \\
 \midrule
-Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
-LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
+512$\times$512 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
+ & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
+ & Hamilton & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
+ & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
+ & Hamilton & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
+ & LC-BRGC & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
+ & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
+ & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \addlinespace
-Hamilton & 33 & 2.49 & 1.94 & 38.79 & 25.07 \\
-LC-BRGC & 33 & 1.41 & 1.94 & 1.94 & 5.57 \\
+2048$\times$128 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
+ & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
+ & Hamilton & 100 & 2.33 & 1.68 & 174.08 & 52.8 \\
+ & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
+ & Hamilton & 500 & 2.43 & 2.05 & 40.96 & 25.76 \\
+ & LC-BRGC & 500 & 1.41 & 1.79 & 2.05 & 5.72 \\
+ & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
+ & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \addlinespace
-Hamilton & 64 & 1 & 1 & 1 & 4 \\
-LC-BRGC & 64 & 1 & 1 & 1 & 4 \\
+4096$\times$64 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
+ & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
+ & Hamilton & 100 & 2.38 & 1.92 & 51.2 & 28.8 \\
+ & LC-BRGC & 100 & 1.35 & 1.68 & 1.92 & 5.6 \\
+ & Hamilton & 500 & 2.45 & 10.24 & 10.24 & 12.88 \\
+ & LC-BRGC & 500 & 1.4 & 1.79 & 2.05 & 5.72 \\
+ & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
+ & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \addlinespace
-Hamilton & 100 & 2.39 & 12.8 & 12.8 & 14.4 \\
-LC-BRGC & 100 & 1.34 & 1.68 & 1.92 & 5.6 \\
-\addlinespace
-Hamilton & 128 & 1 & 1 & 1 & 4.24 \\
-LC-BRGC & 128 & 1 & 1 & 1 & 4.24 \\
-\addlinespace
-Hamilton & 256 & 1 & 1 & 1 & 4 \\
-LC-BRGC & 256 & 1 & 1 & 1 & 4 \\
-\addlinespace
-Hamilton & 500 & 2.31 & 4.1 & 4.1 & 8.59 \\
-LC-BRGC & 500 & 1.49 & 2.05 & 2.05 & 5.72 \\
-\addlinespace
-Hamilton & 512 & 1 & 1 & 1 & 4.24 \\
-LC-BRGC & 512 & 1 & 1 & 1 & 4.24 \\
-\addlinespace
-Hamilton & 1024 & 1 & 1 & 1 & 4 \\
-LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
+8192$\times$32 & Hamilton & 32 & 1 & 1 & 1 & 4.24 \\
+ & LC-BRGC & 32 & 1 & 1 & 1 & 4.24 \\
+ & Hamilton & 100 & 2.39 & 12.8 & 12.8 & 14.4 \\
+ & LC-BRGC & 100 & 1.34 & 1.68 & 1.92 & 5.6 \\
+ & Hamilton & 500 & 2.31 & 4.1 & 4.1 & 8.59 \\
+ & LC-BRGC & 500 & 1.49 & 2.05 & 2.05 & 5.72 \\
+ & Hamilton & 1024 & 1 & 1 & 1 & 4 \\
+ & LC-BRGC & 1024 & 1 & 1 & 1 & 4 \\
 \bottomrule
 \end{tabular}

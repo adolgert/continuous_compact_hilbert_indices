@@ -24,6 +24,7 @@ __pycache__/
 # Ignore contents of these main directories.
 build/
 ./paper/snippets/
+results/actual/
 
 # References to ignore
 papers/

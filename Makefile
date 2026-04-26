@@ -5,7 +5,7 @@
 export BUILD_DIR := $(CURDIR)/build
 BUILD_DIR_STAMP := $(BUILD_DIR)/.dir
 
-.PHONY: all clean test quicktest debug snippets plots venv
+.PHONY: all clean test quicktest debug snippets plots venv verify update-expected
 
 # Ensure build directory exists
 $(BUILD_DIR_STAMP):
@@ -38,6 +38,14 @@ plots: $(BUILD_DIR_STAMP)
 # Create Python virtual environment
 venv: $(BUILD_DIR_STAMP)
 	$(MAKE) -C src venv
+
+# Verify results match expected reference values (for ACM reproducibility)
+verify: $(BUILD_DIR_STAMP)
+	$(MAKE) -C src verify
+
+# Copy actual results to expected/ to establish a new baseline
+update-expected: $(BUILD_DIR_STAMP)
+	$(MAKE) -C src update-expected
 
 # Clean all build artifacts
 clean:
