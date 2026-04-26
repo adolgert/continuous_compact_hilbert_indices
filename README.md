@@ -41,9 +41,10 @@ All build outputs are placed in the `build/` directory.
 
 ## Generating Paper Content
 
-Generate LaTeX table snippets and figures for the paper:
+Generate LaTeX table snippets and figures for the paper. This is slow.
 
 ```bash
+# Could take hours.
 make snippets     # Generate all LaTeX table snippets in paper/snippets/
 make plots        # Generate all PDF/PNG plots in paper/figures/
 ```
