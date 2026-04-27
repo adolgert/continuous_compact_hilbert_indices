@@ -8,14 +8,19 @@ for Table 5 (Range-query clustering on rectangular domains).
 Supports both 2D (legacy) and 4D (new) CSV formats.
 
 Usage:
-    python range_query_format.py [input.csv] > table5.tex
+    python range_query_format.py [input.csv] [--json-output FILE]
 
 If no input file specified, looks for range_query_clustering_results.csv in the same directory.
 """
 
+import argparse
 import csv
+import json
 import sys
 from pathlib import Path
+
+# Random seed used by range_query_clustering.c for sampled statistics.
+SAMPLE_SEED = 42
 
 
 def format_number(val, decimals=2):
@@ -23,15 +28,9 @@ def format_number(val, decimals=2):
     if abs(val - round(val)) < 0.001:
         return str(int(round(val)))
     formatted = f"{val:.{decimals}f}"
-    # Remove trailing zeros after decimal point
     if '.' in formatted:
         formatted = formatted.rstrip('0').rstrip('.')
     return formatted
-
-
-def query_window_label_2d(w, h):
-    """Create a 2D query window label like '4×4' or '64×4'."""
-    return f"{w}$\\times${h}"
 
 
 def query_window_label_nd(sizes):
@@ -42,29 +41,21 @@ def query_window_label_nd(sizes):
 def get_query_sizes_from_row(row, ndims):
     """Extract query sizes from a row based on dimensionality."""
     if 'q0' in row:
-        # New 4D format
-        sizes = []
-        for i in range(ndims):
-            sizes.append(int(row[f'q{i}']))
-        return tuple(sizes)
+        return tuple(int(row[f'q{i}']) for i in range(ndims))
     else:
-        # Legacy 2D format
         return (int(row['query_w']), int(row['query_h']))
 
 
 def get_m_from_row(row, ndims):
     """Extract m values from a row based on dimensionality."""
-    m_values = []
-    for i in range(ndims):
-        m_values.append(int(row[f'm{i}']))
-    return tuple(m_values)
+    return tuple(int(row[f'm{i}']) for i in range(ndims))
 
 
 def detect_ndims(rows):
     """Detect the maximum dimensionality from available m columns."""
     first_row = rows[0]
     ndims = 0
-    for i in range(10):  # Check up to 10 dimensions
+    for i in range(10):
         if f'm{i}' in first_row:
             ndims = i + 1
         else:
@@ -72,23 +63,16 @@ def detect_ndims(rows):
     return ndims
 
 
-def get_available_domains(rows, ndims):
-    """Get all available domain configurations from the data."""
-    available = set()
-    for r in rows:
-        if 'dims' in r:
-            d = int(r['dims'])
-        else:
-            d = ndims
-        m = get_m_from_row(r, d)
-        available.add((d, m))
-    return sorted(available)
-
-
 def main():
-    # Determine input file
-    if len(sys.argv) > 1:
-        input_file = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Format range query CSV to LaTeX")
+    parser.add_argument('input', nargs='?', default=None,
+                        help='Input CSV file (default: range_query_clustering_results.csv)')
+    parser.add_argument('--json-output', default=None, metavar='FILE',
+                        help='Also write raw results as JSON to this file')
+    args = parser.parse_args()
+
+    if args.input:
+        input_file = Path(args.input)
     else:
         input_file = Path(__file__).parent / "range_query_clustering_results.csv"
 
@@ -96,7 +80,6 @@ def main():
         print(f"Error: Input file not found: {input_file}", file=sys.stderr)
         sys.exit(1)
 
-    # Read CSV data
     rows = []
     with open(input_file, 'r') as f:
         reader = csv.DictReader(f)
@@ -107,54 +90,35 @@ def main():
         print("Error: No data in CSV file", file=sys.stderr)
         sys.exit(1)
 
-    # Detect dimensionality from available columns
     max_ndims = detect_ndims(rows)
-    print(f"% Detected up to {max_ndims}D data (m0..m{max_ndims-1} columns)", file=sys.stderr)
+    print(f"% Detected up to {max_ndims}D data", file=sys.stderr)
 
-    # Show available domains
-    available_domains = get_available_domains(rows, max_ndims)
-    print("% Available domains:", file=sys.stderr)
-    for d, m in available_domains:
-        print(f"%   {d}D: m={m}", file=sys.stderr)
-
-    # Select target domain based on dimensionality
-    # Prefer highest dimensionality with largest domain
+    # Select target domain
     if max_ndims >= 4 and 'dims' in rows[0]:
-        # 4D format: filter for the primary domain (7,7,5,5) = 128×128×32×32
         target_m = (7, 7, 5, 5)
         ndims = 4
         filtered_rows = [r for r in rows
                          if int(r.get('dims', 4)) == 4 and get_m_from_row(r, 4) == target_m]
-        domain_desc = f"4D domain m={target_m}"
     elif max_ndims >= 3:
-        # 3D format: find the largest 3D domain
         ndims = 3
-        domains_3d = [(get_m_from_row(r, 3), r) for r in rows
-                      if int(r.get('dims', 3)) == 3]
+        domains_3d = [get_m_from_row(r, 3) for r in rows if int(r.get('dims', 3)) == 3]
         if domains_3d:
-            # Use the first 3D domain found
-            target_m = domains_3d[0][0]
+            target_m = domains_3d[0]
             filtered_rows = [r for r in rows
                              if int(r.get('dims', 3)) == 3 and get_m_from_row(r, 3) == target_m]
-            domain_desc = f"3D domain m={target_m}"
         else:
             filtered_rows = []
-            domain_desc = "3D domain"
     else:
-        # Legacy 2D format: filter for domain D2 (m0=12, m1=6 = 4096×64)
         target_m = (12, 6)
         ndims = 2
         filtered_rows = [r for r in rows
                          if int(r['m0']) == 12 and int(r['m1']) == 6]
-        domain_desc = f"2D domain m={target_m}"
 
     if not filtered_rows:
-        print(f"Error: No data found for {domain_desc}", file=sys.stderr)
+        print(f"Error: No data found for target domain", file=sys.stderr)
         sys.exit(1)
 
-    print(f"% Table for {domain_desc}", file=sys.stderr)
-
-    # Get unique query window sizes, preserving order from CSV
+    # Preserve query size order from CSV
     query_sizes = []
     seen_sizes = set()
     for row in filtered_rows:
@@ -172,22 +136,20 @@ def main():
             table_data[qsize] = {}
         table_data[qsize][curve] = row
 
-    # Output LaTeX table
-    print("\\begin{tabular}{lrrrrl}")
+    print("\\begin{tabular}{lrrrr}")
     print("\\toprule")
-    print("Curve & Query window & Mean clusters & P95 clusters & Max clusters & Method \\\\")
+    print("Curve & Query window & Mean clusters & P95 clusters & Max clusters \\\\")
     print("\\midrule")
 
     curves = ['Hamilton-CHI', 'LC-CHI-BRGC', 'LC-CHI-Balanced', 'LC-CHI-Random']
+
+    json_results = []
 
     for qsize in query_sizes:
         if qsize not in table_data:
             continue
 
-        if ndims == 2:
-            query_label = query_window_label_2d(qsize[0], qsize[1])
-        else:
-            query_label = query_window_label_nd(qsize)
+        query_label = query_window_label_nd(qsize)
 
         for curve in curves:
             if curve not in table_data[qsize]:
@@ -198,32 +160,46 @@ def main():
             mean_clusters = float(row['mean_clusters'])
             p95_clusters = float(row['p95_clusters'])
             max_clusters = int(row['max_clusters'])
-            method = row['method']
-            num_queries = int(row['num_queries'])
 
-            # Shorten curve name for display
             curve_display = (curve
                 .replace('Hamilton-CHI', 'Hamilton')
                 .replace('LC-CHI-BRGC', 'LC-BRGC')
                 .replace('LC-CHI-Balanced', 'LC-Balanced')
                 .replace('LC-CHI-Random', 'LC-Random'))
 
-            # Format method column
-            if method == 'exhaustive':
-                method_display = f"exhaustive ({num_queries:,})"
-            else:
-                method_display = method
-
             print(f"{curve_display} & {query_label} & "
                   f"{format_number(mean_clusters)} & {format_number(p95_clusters)} & "
-                  f"{max_clusters} & {method_display} \\\\")
+                  f"{max_clusters} \\\\")
 
-        # Add spacing between query size groups (except after last)
+            json_results.append({
+                "dims": ndims,
+                "m": list(target_m),
+                "query_sizes": list(qsize),
+                "curve": curve,
+                "mean_clusters": mean_clusters,
+                "p95_clusters": p95_clusters,
+                "max_clusters": max_clusters,
+            })
+
         if qsize != query_sizes[-1]:
             print("\\addlinespace")
 
     print("\\bottomrule")
     print("\\end{tabular}")
+
+    if args.json_output:
+        output = {
+            "metadata": {
+                "program": "range_query_clustering",
+                "deterministic": False,
+                "random_seed": SAMPLE_SEED,
+                "random_algorithm": "xorshift64",
+                "tolerance": 0.02,
+            },
+            "results": json_results,
+        }
+        with open(args.json_output, 'w') as f:
+            json.dump(output, f, indent=2)
 
 
 if __name__ == "__main__":

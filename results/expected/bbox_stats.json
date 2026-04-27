@@ -1,0 +1,329 @@
+{
+  "metadata": {
+    "program": "bounding_box_stats",
+    "deterministic": true,
+    "random_seed": null
+  },
+  "results": [
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 32,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 32,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 100,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.34926,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 1.92,
+      "max_peri_ratio": 5.6
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 100,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.34926,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 1.92,
+      "max_peri_ratio": 5.6
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 500,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.410865,
+      "p95_area_ratio": 1.792,
+      "max_area_ratio": 2.048,
+      "max_peri_ratio": 5.724334
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 500,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.410865,
+      "p95_area_ratio": 1.792,
+      "max_area_ratio": 2.048,
+      "max_peri_ratio": 5.724334
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 1024,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "block_size": 1024,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 32,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 32,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 100,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.330191,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 174.08,
+      "max_peri_ratio": 52.8
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 100,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.34865,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 1.92,
+      "max_peri_ratio": 5.6
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 500,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.433768,
+      "p95_area_ratio": 2.048,
+      "max_area_ratio": 40.96,
+      "max_peri_ratio": 25.759503
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 500,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.414644,
+      "p95_area_ratio": 1.792,
+      "max_area_ratio": 2.048,
+      "max_peri_ratio": 5.724334
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 1024,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "block_size": 1024,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 32,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 32,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 100,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.380198,
+      "p95_area_ratio": 1.92,
+      "max_area_ratio": 51.2,
+      "max_peri_ratio": 28.8
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 100,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.35167,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 1.92,
+      "max_peri_ratio": 5.6
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 500,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.44605,
+      "p95_area_ratio": 10.24,
+      "max_area_ratio": 10.24,
+      "max_peri_ratio": 12.879752
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 500,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.39523,
+      "p95_area_ratio": 1.792,
+      "max_area_ratio": 2.048,
+      "max_peri_ratio": 5.724334
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 1024,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "block_size": 1024,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 32,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 32,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.242641
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 100,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.386636,
+      "p95_area_ratio": 12.8,
+      "max_area_ratio": 12.8,
+      "max_peri_ratio": 14.4
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 100,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.340229,
+      "p95_area_ratio": 1.68,
+      "max_area_ratio": 1.92,
+      "max_peri_ratio": 5.6
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 500,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 2.30784,
+      "p95_area_ratio": 4.096,
+      "max_area_ratio": 4.096,
+      "max_peri_ratio": 8.586501
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 500,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.491322,
+      "p95_area_ratio": 2.048,
+      "max_area_ratio": 2.048,
+      "max_peri_ratio": 5.724334
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 1024,
+      "curve": "Hamilton-CHI",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "block_size": 1024,
+      "curve": "LC-CHI-BRGC",
+      "mean_area_ratio": 1.0,
+      "p95_area_ratio": 1.0,
+      "max_area_ratio": 1.0,
+      "max_peri_ratio": 4.0
+    }
+  ]
+}

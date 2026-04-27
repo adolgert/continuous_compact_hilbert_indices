@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "program": "mismatch_example",
+    "gray_type": "balanced",
+    "gray_index": 0,
+    "path_index": 0,
+    "dims": 3,
+    "deterministic": true,
+    "random_seed": null
+  },
+  "results": [
+    {"w": 0, "h_w": "000", "d_w": 2, "chi_w": "000", "u_w": "000", "a_w": 2},
+    {"w": 1, "h_w": "100", "d_w": 0, "chi_w": "100", "u_w": "000", "a_w": 0},
+    {"w": 2, "h_w": "101", "d_w": 1, "chi_w": "101", "u_w": "000", "a_w": 1},
+    {"w": 3, "h_w": "111", "d_w": 1, "chi_w": "111", "u_w": "000", "a_w": 1},
+    {"w": 4, "h_w": "110", "d_w": 1, "chi_w": "101", "u_w": "011", "a_w": 1},
+    {"w": 5, "h_w": "010", "d_w": 2, "chi_w": "111", "u_w": "101", "a_w": 2},
+    {"w": 6, "h_w": "011", "d_w": 0, "chi_w": "011", "u_w": "000", "a_w": 0},
+    {"w": 7, "h_w": "001", "d_w": 1, "chi_w": "010", "u_w": "011", "a_w": null}
+  ]
+}

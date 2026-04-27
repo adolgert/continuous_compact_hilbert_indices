@@ -1,0 +1,67 @@
+# Citation metadata for this repository.
+# Spec: https://citation-file-format.github.io/
+#
+# DRAFT --- fields marked "TODO" should be filled in before an artifact release.
+# Once Zenodo reserves a DOI (see README §Archival), add it under `identifiers`
+# and uncomment `preferred-citation` when the TALG paper has its own DOI.
+
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Gluing the Seam of a Hilbert Curve --- reference implementation and verification harness"
+abstract: >-
+  Reference implementation and verification harness for lattice-continuous
+  compact Hilbert indices.  Provides encode, decode, next-index iterator,
+  and neighbor-query algorithms for hyperrectangles with equal or unequal
+  power-of-two extents, a dynamic program and hub-state construction for
+  generating orientation tables from any cyclic binary Gray code, and
+  closed-form generators for the binary reflected Gray code (BRGC).
+  Accompanies the article "Gluing the Seam of a Hilbert Curve" submitted to
+  ACM Transactions on Algorithms.
+type: software
+
+version: "1.0.0"
+date-released: "2026-04-17"
+
+authors:
+  - family-names: Dolgert
+    given-names: Andrew
+    email: adolgert@andrew.cmu.edu
+    affiliation: "Software Engineering Institute, Carnegie Mellon University"
+    orcid: "https://orcid.org/0000-0002-6477-7981"
+
+license: MIT
+
+# TODO: set once the repository is hosted publicly.
+# repository-code: "https://github.com/<owner>/<repo>"
+
+# TODO: add once Zenodo reserves / mints a DOI for this version.
+# identifiers:
+#   - type: doi
+#     value: "10.5281/zenodo.XXXXXXX"
+#     description: "Version 1.0.0 archive on Zenodo"
+#   - type: swh
+#     value: "swh:1:dir:<hash>"
+#     description: "Software Heritage archive of this version"
+
+keywords:
+  - Hilbert curve
+  - space-filling curve
+  - Gray code
+  - compact Hilbert index
+  - lattice indexing
+  - reproducibility artifact
+
+# TODO: uncomment and fill in once the paper has a DOI (post-acceptance).
+# Citation tools will then suggest citing the paper instead of the software.
+# preferred-citation:
+#   type: article
+#   title: "Gluing the Seam of a Hilbert Curve"
+#   authors:
+#     - family-names: Dolgert
+#       given-names: Andrew
+#       email: adolgert@andrew.cmu.edu
+#       affiliation: "Software Engineering Institute, Carnegie Mellon University"
+#       orcid: "https://orcid.org/0000-0002-6477-7981"
+#   journal: "ACM Transactions on Algorithms"
+#   year: 2026
+#   doi: "10.1145/XXXXXXX"
