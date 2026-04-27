@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "program": "haverkort_metrics",
+    "deterministic": true,
+    "random_seed": null
+  },
+  "results": [
+    {
+      "m0": 9,
+      "m1": 9,
+      "curve": "Hamilton-CHI",
+      "WL_inf": 4.747406,
+      "WBA": 2.286991
+    },
+    {
+      "m0": 9,
+      "m1": 9,
+      "curve": "LC-CHI-BRGC",
+      "WL_inf": 4.747406,
+      "WBA": 2.286991
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "curve": "Hamilton-CHI",
+      "WL_inf": 442.225,
+      "WBA": 435.2
+    },
+    {
+      "m0": 11,
+      "m1": 7,
+      "curve": "LC-CHI-BRGC",
+      "WL_inf": 4.747406,
+      "WBA": 2.286991
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "curve": "Hamilton-CHI",
+      "WL_inf": 384.4,
+      "WBA": 416.0
+    },
+    {
+      "m0": 12,
+      "m1": 6,
+      "curve": "LC-CHI-BRGC",
+      "WL_inf": 7.621027,
+      "WBA": 2.286991
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "curve": "Hamilton-CHI",
+      "WL_inf": 512.0,
+      "WBA": 528.0
+    },
+    {
+      "m0": 13,
+      "m1": 5,
+      "curve": "LC-CHI-BRGC",
+      "WL_inf": 26.193137,
+      "WBA": 2.332574
+    }
+  ]
+}

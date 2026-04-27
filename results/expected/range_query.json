@@ -1,0 +1,391 @@
+{
+  "metadata": {
+    "program": "range_query_clustering",
+    "deterministic": false,
+    "random_seed": 42,
+    "random_algorithm": "xorshift64",
+    "tolerance": 0.02
+  },
+  "results": [
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "curve": "Hamilton-CHI",
+      "mean_clusters": 7.8919,
+      "p95_clusters": 16.0,
+      "max_clusters": 16
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-BRGC",
+      "mean_clusters": 7.8768,
+      "p95_clusters": 16.0,
+      "max_clusters": 16
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-Balanced",
+      "mean_clusters": 7.888,
+      "p95_clusters": 15.0,
+      "max_clusters": 16
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-Random",
+      "mean_clusters": 7.8549,
+      "p95_clusters": 16.0,
+      "max_clusters": 16
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "curve": "Hamilton-CHI",
+      "mean_clusters": 62.5228,
+      "p95_clusters": 116.0,
+      "max_clusters": 143
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-BRGC",
+      "mean_clusters": 62.5187,
+      "p95_clusters": 116.0,
+      "max_clusters": 143
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-Balanced",
+      "mean_clusters": 62.5256,
+      "p95_clusters": 113.0,
+      "max_clusters": 132
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-Random",
+      "mean_clusters": 62.7568,
+      "p95_clusters": 114.0,
+      "max_clusters": 152
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        4,
+        4
+      ],
+      "curve": "Hamilton-CHI",
+      "mean_clusters": 187.1952,
+      "p95_clusters": 348.0,
+      "max_clusters": 435
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-BRGC",
+      "mean_clusters": 188.667,
+      "p95_clusters": 350.0,
+      "max_clusters": 430
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-Balanced",
+      "mean_clusters": 187.8766,
+      "p95_clusters": 352.0,
+      "max_clusters": 388
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        4,
+        4
+      ],
+      "curve": "LC-CHI-Random",
+      "mean_clusters": 188.4588,
+      "p95_clusters": 351.0,
+      "max_clusters": 456
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        2,
+        2
+      ],
+      "curve": "Hamilton-CHI",
+      "mean_clusters": 23.4532,
+      "p95_clusters": 46.0,
+      "max_clusters": 64
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-BRGC",
+      "mean_clusters": 23.5902,
+      "p95_clusters": 47.0,
+      "max_clusters": 64
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-Balanced",
+      "mean_clusters": 23.5665,
+      "p95_clusters": 43.0,
+      "max_clusters": 54
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        4,
+        4,
+        2,
+        2
+      ],
+      "curve": "LC-CHI-Random",
+      "mean_clusters": 23.5828,
+      "p95_clusters": 46.0,
+      "max_clusters": 64
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "curve": "Hamilton-CHI",
+      "mean_clusters": 499.5241,
+      "p95_clusters": 889.0,
+      "max_clusters": 1156
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "curve": "LC-CHI-BRGC",
+      "mean_clusters": 500.0195,
+      "p95_clusters": 890.0,
+      "max_clusters": 1212
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "curve": "LC-CHI-Balanced",
+      "mean_clusters": 503.3685,
+      "p95_clusters": 945.05,
+      "max_clusters": 994
+    },
+    {
+      "dims": 4,
+      "m": [
+        7,
+        7,
+        5,
+        5
+      ],
+      "query_sizes": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "curve": "LC-CHI-Random",
+      "mean_clusters": 507.1823,
+      "p95_clusters": 915.0,
+      "max_clusters": 1198
+    }
+  ]
+}
