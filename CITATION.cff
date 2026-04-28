@@ -33,6 +33,9 @@ identifiers:
   - type: doi
     value: "10.1184/R1/32104066"
     description: "Version 1.0.0 archive on Kilthub"
+  - type: swh
+    value: "swh:1:dir:4f51eb0674740327df3042e7ffa9873abc45658b;origin=https://github.com/adolgert/continuous_compact_hilbert_indices;visit=swh:1:snp:2c786623bcd40ddfefda268927485ab9817d72f9;anchor=swh:1:rev:099343c45ccb60b7ab52175b473ac285e525ee85"
+    description: "Software Heritage archive of v1.0.0 (directory snapshot)"
 
 keywords:
   - Hilbert curve
