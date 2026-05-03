@@ -3,7 +3,7 @@
 % --- Fonts and math ---
 \usepackage{newpxtext}        % Palatino text
 \usepackage{amsmath, amssymb, amsthm}
-\usepackage{newpxmath}        % Palatino math — must follow amsmath/amssymb
+\usepackage{newpxmath}        % Palatino math must follow amsmath/amssymb
 \usepackage{mathtools}        % For \coloneqq and other extensions
 \usepackage{microtype}
 \usepackage{algorithm}
@@ -77,9 +77,9 @@
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{question}[theorem]{Question}
 
-% - \citep{hamilton2008compact} → (Hamilton and Rao-Chaplin, 2008) — for parenthetical
-% - \citet{hamilton2008compact} → Hamilton and Rao-Chaplin (2008) — for textual/inline
-% - \citep[Sec.~3]{hamilton2008compact} → (Hamilton and Rao-Chaplin, 2008, Sec. 3) — with a note
+% - \citep{hamilton2008compact} (Hamilton and Rao-Chaplin, 2008) - for parenthetical
+% - \citet{hamilton2008compact} Hamilton and Rao-Chaplin (2008) - for textual/inline
+% - \citep[Sec.~3]{hamilton2008compact} (Hamilton and Rao-Chaplin, 2008, Sec. 3) - with a note
 
 % ============================================================================
 % CUSTOM COMMANDS FOR NOTATION
@@ -1653,8 +1653,8 @@ The encoding algorithm, Alg.~\ref{alg:point-to-index},
 starts with the identity as the transform, $\pi$. As it works from the highest
 level to the lowest, the transform for each level has a loop dependency
 on the previous transform. The update, $\pi\leftarrow \pi\circ T_k(\mathbf{u}_w,a_w)$, uses
-the tables computed in Sec.~\ref{sec:automated-generation}. Here, we annotate
-those tables with the dimension of active axes at each level $s$.
+the tables computed in Sec.~\ref{sec:automated-generation}. Here, we annotate those tables with the dimension of active axes at each level $s$. When $k<n$, the update
+modifies only the low $k$ bits of $\pi$ and leaves the higher-order prefix bits unchanged.
 
 The central work of the loop in Alg.~\ref{alg:point-to-index} rotates
 the bit plane according to the current rotation state, then convert that
@@ -1755,7 +1755,7 @@ gather to points. The order of both matches that of the encoding loop.
 
     \State $t \gets 2^k\:t + w$ \Comment{Accumulate in h}
 
-    \State $\pi \gets \pi\circ T_k(\mu_k(w))$ \Comment{Update orientation for the next sub-hypercube}
+    \State $\pi \gets \pi\circ T_k(\mu_k(w))$ \Comment{Bits of $\pi$ above position $k$ unchanged in update}
 \EndFor
 
 \State \Return $t$
