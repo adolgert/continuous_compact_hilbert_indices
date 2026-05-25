@@ -171,6 +171,85 @@ and a neighboring-point query achieves $\mathcal{O}(n)$ amortized time per query
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:introduction}
+
+% space-filling: Z-curve, Hilbert/Peano, and bespoke.
+% - definition: one-dimensional index into n-dimensional space of points
+% - valued for locality
+% - valued for continuity
+% - valued for efficiency
+
+Space-filling curves provide a locality-preserving mapping between multidimensional
+space and a linear index. The Z-curve is efficient to compute, but adjacent
+Z-curve indices aren't always adjacent in point space.
+There are algorithms to find space-filling curves that minimize point-space locality
+requirements for particular applications, but these are slow to create.
+In between are the Hilbert and Peano curves, which are recursive, geometric
+constructions that offer a balance of locality and efficient construction.
+
+% find paths, reason about existence of paths.
+This article improves both the creation of Hilbert curves and
+reasoning about existence of curves. A Hilbert curve is defined
+by a Gray code and a gluing path that orients child Gray codes (cite).
+A Gray code is a path on a hypercube so a position along that path
+can be expressed as a point in the Galois field $\mathcal{F}_2$, hereafter
+called $V_n\equiv\mathcal{F}_2$.
+The orientation of a child cube can also be expressed as a point in $V_n$.
+This article's main tool is to express the child orientation relative
+to the position within the parent Gray code as a \emph{mismatch variable,}
+\begin{equation}
+  \chi = p \vplus c,
+\end{equation}
+where the operator $\vplus$ is an exclusive-or.
+
+% Tool for both reasoning and computation of paths.
+The mismatch variable enables reasoning about gluing paths by enforcing
+multiplicative constraints in $V_n$. This will enable
+a dynamic programming approach to finding gluing curves and, more
+importantly, the mismatch variable will express the main proof
+of this article, the existence
+of Hilbert curves for any Gray code in $n$-dimensions.
+
+% Algorithms for...
+% - (using word-RAM)
+% - random Gray codes
+% - unequal axes construction
+Those algebraic tools enable a set of new algorithms.
+Assume a word-\textsc{ram} model where point space and the index
+space both fit within the word length.
+\begin{itemize}
+  \item A valid gluing path generated in $\Theta(2^n)$ time for all binary cyclic Gray codes.
+  \item A dynamic program to generate paths in $\mathcal{O}(n4^n)$ time.
+  \item A family of closed form paths for the \brgc.
+  \item Encoding and decoding for equal or unequal extents in $\mathcal{O}(M)$
+      where $M$ is the sum number of bits in all points.
+  \item A next-index iterator with $\mathcal{O}(n)$ amortized time per point.
+  \item A neighboring-point query with $\mathcal{O}(n)$ amortized time per query.
+\end{itemize}
+These produce a set of constructions, from generation of Gray code to choice of
+gluing path to Hilbert curve transformation of points.
+
+
+\section{Previous Work}
+
+There have been landmarks in understanding Hilbert curves.
+
+% Dimensions 2/3 vs 10 vs 52.
+The present state of computation varies across two axes.
+The first is the dimensionality of the domain.
+Pushed by efforts that start with symmetries of bit representations and apply symmetries.
+Butz. Hamilton. Knuth.
+
+The second is ways to expand the applicability of the Hilbert curve.
+Pushed by efforts that focus on group theory, recursive applications of geometry.
+This could be expansion of the number of curves.
+This could be extent that grows automatically.
+This could be non-power-of-two extent.
+This could be domains of different extent.
+
+This work will combine a bit-like representation with symmetry focus,
+and we will see that it elucidates compact Hilbert indices.
+
+
 \subsection{Background}\label{sec:actual-introduction}
 Space-filling curves provide a locality-preserving mapping between multidimensional
 space and a linear index. The analysis of these curves attracts a broad range
@@ -185,7 +264,7 @@ and database indexing~\citep{alber1998multi,lawder2001querying}.
 \citet{alber2000multidimensional} show a Hilbert curve is defined by two components, a cyclic binary Gray code and a table of orientations for child cyclic, binary Gray codes. Together these generate a bijection between a hypercube
 of finite extent and the natural numbers. The orientations must be chosen such that the exit point from one child hypercube is adjacent to the entry point of the next child cube in order to glue together the Hilbert curve.
 
-Hypercubes live in a space $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ where exclusive-or ($\vplus)$ represents translation across vertices and binary-and represents a constraint. This article will use that space to discuss both Gray codes and the orientations of child hypercubes.
+Hypercubes live in a space $V_n\equiv\mathbb{F}_2^n=\{0,1\}^n$ where exclusive-or ($\vplus$) represents translation across vertices and binary-and represents a constraint. This article will use that space to discuss both Gray codes and the orientations of child hypercubes.
 
 Most work on Hilbert curves uses the binary reflected Gray code (\brgc) as its Gray code. The \brgc has a simple, closed-form expression so it is both easy to generate and works in higher dimensions required for simulation and indexing problems. While early work in two and three dimensions solved for orientation tables by hand~\citep{butz2006alternative,lawder2000calculation,skilling2004programming}, \citet{hamilton2008compact} found a closed form for the orientation table, derived from the symmetry of the \brgc and its ruler function. The bit-shifting
 approach of these papers guaranteed computational efficiency, but it didn't provide tools for finding and constructing the gluing path for Gray codes other than the one closed-form \brgc path. Explorations of the locality of alternative Hilbert curves use graph search as a result~\citep{franco2018alternative}.
